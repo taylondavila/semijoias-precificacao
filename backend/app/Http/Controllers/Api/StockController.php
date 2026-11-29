@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Material;
+use App\Models\Product;
+use App\Models\Production;
+use App\Models\StockMovement;
+use App\Services\StockService;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class StockController extends Controller
+{
+    public function __construct(private StockService $stock) {}
+
+    private const TYPES = ['material' => Material::class, 'produto' => Product::class];
+
+    public function movements(Request $request)
+    {
+        $q = StockMovement::with('item:id,name,sku')->latest('id');
+        if ($t = $request->query('item_type')) {
+            $q->where('item_type', self::TYPES[$t] ?? '-');
+        }
+        if ($id = $request->query('item_id')) {
+            $q->where('item_id', $id);
+        }
+        if ($type = $request->query('type')) {
+            $q->where('type', $type);
+        }
+        if ($from = $request->query('from')) {
+            $q->whereDate('created_at', '>=', $from);
+        }
+        if ($to = $request->query('to')) {
+            $q->whereDate('created_at', '<=', $to);
+        }
+
+        return $q->paginate(min((int) $request->query('per_page', 50), 200));
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'item_type' => ['required', Rule::in(array_keys(self::TYPES))],
+            'item_id' => ['required', 'integer'],
+            'type' => ['required', Rule::in(['entrada', 'saida', 'perda', 'ajuste'])],
+            'quantity' => ['required', 'numeric', 'min:0'],
+            'unit_cost' => ['nullable', 'numeric', 'min:0'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+        $item = (self::TYPES[$data['item_type']])::findOrFail($data['item_id']);
+
+        return response()->json($this->stock->move($item, $data['type'], $data['quantity'], $data['unit_cost'] ?? null, $data['notes'] ?? null)->load('item:id,name,sku'), 201);
+    }
+
+    public function produce(Request $request)
+    {
+        $data = $request->validate([
+            'product_id' => ['required', Owned::exists('products')],
+            'quantity' => ['required', 'numeric', 'gt:0'],
+            'allow_negative' => ['boolean'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+        $production = $this->stock->produce(Product::findOrFail($data['product_id']), $data['quantity'], $data['allow_negative'] ?? false, $data['notes'] ?? null);
+
+        return response()->json($production->load('product:id,name,sku', 'movements.item:id,name'), 201);
+    }
+
+    public function productions(Request $request)
+    {
+        return Production::with('product:id,name,sku')->latest('id')->paginate(50);
+    }
+
+    public function alerts()
+    {
+        return [
+            'materials' => Material::where('stock_min', '>', 0)->whereColumn('stock_qty', '<=', 'stock_min')->orderBy('name')->get(),
+            'products' => Product::where('stock_min', '>', 0)->whereColumn('stock_qty', '<=', 'stock_min')->orderBy('name')->get(),
+        ];
+    }
+
+    public function overview()
+    {
+        return [
+            'materials' => Material::with('unit:id,abbreviation', 'category:id,name')->orderBy('name')->get(),
+            'products' => Product::with('category:id,name')->orderBy('name')->get(),
+        ];
+    }
+}
