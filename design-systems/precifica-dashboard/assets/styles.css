@@ -1,0 +1,60 @@
+/* ---------- reset ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+img { display: block; max-width: 100%; }
+
+/* ---------- design tokens ---------- */
+:root {
+  --sidebar-w: 259px;
+  --wine-900: #41222b;
+  --wine-800: #4a2731;
+  --wine-700: #5c323e;
+  --cream-50: #fbf5ef;
+  --cream-100: #f9efe9;
+  --cream-200: #f4e6db;
+  --cream-300: #eddfd7;
+}
+
+/* ---------- background ---------- */
+body {
+  min-height: 100vh;
+  background: var(--cream-100);
+}
+
+.app {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) 1fr;
+  min-height: 100vh;
+}
+
+.sidebar {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 40% at 0% 0%, rgba(120, 66, 82, .55), transparent 70%),
+    linear-gradient(180deg, var(--wine-700) 0%, var(--wine-800) 18%, var(--wine-900) 45%, var(--wine-900) 100%);
+}
+.sidebar__art {
+  position: absolute;
+  left: 0; bottom: 0;
+  width: 100%;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 28%);
+          mask-image: linear-gradient(180deg, transparent 0%, #000 28%);
+}
+
+.main {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 50% at 100% 55%, rgba(226, 200, 186, .45), transparent 70%),
+    radial-gradient(50% 40% at 55% 100%, rgba(236, 214, 196, .55), transparent 70%),
+    linear-gradient(180deg, var(--cream-100) 0%, var(--cream-50) 60%, var(--cream-200) 100%);
+}
+.main__art {
+  position: absolute;
+  top: 0;
+  left: calc(1060px - var(--sidebar-w));
+  width: 230px;
+  -webkit-mask-image: radial-gradient(75% 95% at 50% 30%, #000 60%, transparent 100%);
+          mask-image: radial-gradient(75% 95% at 50% 30%, #000 60%, transparent 100%);
+}
