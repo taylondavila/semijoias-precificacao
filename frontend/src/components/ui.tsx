@@ -1,17 +1,25 @@
-import { useEffect, useState, type ReactNode, type InputHTMLAttributes, type SelectHTMLAttributes } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode, type InputHTMLAttributes, type SelectHTMLAttributes } from 'react';
 import { X, Loader2 } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import { ApiError } from '../lib/api';
 import { parseBR } from '../lib/pricing';
 
+/** Onde o título da página aparece: dentro da barra do topo (Layout). */
+export const HeaderSlotContext = createContext<HTMLElement | null>(null);
+
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
-  return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <h1 className="text-3xl font-semibold text-ink sm:text-4xl">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
-      </div>
-      {actions && <div className="no-print flex flex-wrap gap-2">{actions}</div>}
+  const slot = useContext(HeaderSlotContext);
+  const heading = (
+    <div className="min-w-0">
+      <h1 className="truncate text-[26px] font-bold leading-tight tracking-tight text-ink sm:text-[31px]">{title}</h1>
+      {subtitle && <p className="mt-0.5 text-sm text-ink/80 sm:text-[17px]">{subtitle}</p>}
     </div>
+  );
+  return (
+    <>
+      {slot ? createPortal(heading, slot) : <div className="mb-6">{heading}</div>}
+      {actions && <div className="no-print mb-5 flex flex-wrap justify-end gap-2">{actions}</div>}
+    </>
   );
 }
 
@@ -20,7 +28,7 @@ export function Card({ title, children, className = '', actions }: { title?: Rea
     <section className={`card p-4 sm:p-5 ${className}`}>
       {(title || actions) && (
         <div className="mb-3 flex items-center justify-between gap-2">
-          {title && <h2 className="text-xl font-semibold">{title}</h2>}
+          {title && <h2 className="text-lg font-semibold">{title}</h2>}
           {actions}
         </div>
       )}
@@ -30,11 +38,11 @@ export function Card({ title, children, className = '', actions }: { title?: Rea
 }
 
 export function Stat({ label, value, hint, tone = 'default' }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'default' | 'gold' | 'good' | 'bad' }) {
-  const tones = { default: 'text-ink', gold: 'text-gold-600', good: 'text-emerald-700', bad: 'text-red-700' };
+  const tones = { default: 'text-ink', gold: 'text-gold-600', good: 'text-good', bad: 'text-bad' };
   return (
     <div className="card p-4">
-      <div className="text-xs font-medium uppercase tracking-wide text-muted">{label}</div>
-      <div className={`mt-1 font-serif text-2xl font-semibold tabular-nums sm:text-3xl ${tones[tone]}`}>{value}</div>
+      <div className="text-sm text-ink">{label}</div>
+      <div className={`mt-1 text-2xl font-bold tabular-nums sm:text-3xl ${tones[tone]}`}>{value}</div>
       {hint && <div className="mt-1 text-xs text-muted">{hint}</div>}
     </div>
   );

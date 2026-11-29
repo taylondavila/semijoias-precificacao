@@ -5,7 +5,7 @@ export function Row({ label, value, strong, tone }: { label: string; value: stri
   return (
     <div className={`flex items-baseline justify-between gap-3 py-1.5 ${strong ? 'font-semibold' : ''}`}>
       <span className="text-sm text-muted">{label}</span>
-      <span className={`tabular-nums ${strong ? 'font-serif text-xl' : 'text-sm'} ${t}`}>{value}</span>
+      <span className={`tabular-nums ${strong ? 'font-bold text-xl' : 'text-sm'} ${t}`}>{value}</span>
     </div>
   );
 }

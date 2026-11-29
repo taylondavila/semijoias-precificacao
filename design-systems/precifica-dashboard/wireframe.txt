@@ -1,0 +1,45 @@
+background: tela creme claro; sidebar vinho escuro com arte decorativa na base
+
++--------------------------+ +---------------------------------------------------------------------------------------------------------------------------+
+| nav                      | | nav2                                                                                                                      |
+| [ico:diamond]            | | [ico:menu] [h1: Dashboard]                        [img: colar coracao dourado]          [btn2: [ico:bell]]  [btn3: [ico:store] Minha Loja [ico:chevron]] |
+|   [t1: Precifica]        | |            [t2: Visão geral da sua precificação e lucratividade]                                                          |
+|   [t1: Semi Joias]       | +---------------------------------------------------------------------------------------------------------------------------+
+|                          | +--------------------+ +--------------------+ +--------------------+ +---------------------+ +---------------------+
+| [btn: [ico:home] Dashboard]| | card               | | card               | | card               | | card                | | card                |
+| [lnk: [ico:gem] Materiais] | | [ico:box]          | | [ico:layers]       | | [ico:cart]         | | [ico:tag]           | | [ico:bars]          |
+| [lnk: [ico:heart] Produtos]| | [t1: Produtos]     | | [t1: Materiais]    | | [t1: Custo total]  | | [t1: Valor estimado]| | [t1: Lucro potencial]|
+| [lnk: [ico:tools] Montagem de Peças] | [t1: cadastrados]  | | [t1: cadastrados]  | | [t1: do estoque]   | | [t1: de venda]      | | [h2: R$ 5.130,70]   |
+| [lnk: [ico:calc] Calculadora]| | [h2: 48]         | | [h2: 72]           | | [h2: R$ 3.420,50]  | | [h2: R$ 8.551,20]   | | [t3: [ico:arrow-up] 150,0%] |
+| [lnk: [ico:box] Estoque]   | +--------------------+ +--------------------+ +--------------------+ +---------------------+ +---------------------+
+| [lnk: [ico:list] Tabela de Preços]
+| [lnk: [ico:report] Relatórios] +--------------------------------------+ +-------------------------------+ +----------------------------------------+
+| [lnk: [ico:folder] Categorias] | card2                                | | card2                         | | rail                                   |
+| [lnk: [ico:users] Fornecedores]| [ico:hand-coin] [h3: Comparativo: Custo x Preço de Venda] | [ico:clock] [h3: Produtos por Categoria] | [ico:calc] [h3: Calculadora de Precificação] |
+| [lnk: [ico:gear] Configurações]| [t3: Custo] [t3: Preço de Venda]     | | [chart: donut]                | |                                        |
+|                          | | [chart: barras agrupadas 5 produtos] | |   [h2: 48] [t2: produtos]     | | [t2: Custo dos materiais (por peça)] [ico:help] [in: R$ 13,90] |
+|                          | | [t3: R$ 200 .. R$ 0]                 | | [t2: Colares (35%)]           | | [t2: Custo adicional]        [ico:help] [in: R$ 1,50] |
+|                          | | [t3: Colar Coração] [t3: Pulseira Elos] | [t2: Pulseiras (17%)]       | | [t3: (embalagem, mão de obra etc.)]    |
+|                          | | [t3: Brinco Argola] [t3: Anel Ajustável] | [t2: Brincos (15%)]        | | [t2: Quantidade]                       [in: 1] |
+|                          | | [t3: Tornozeleira]                   | | [t2: Anéis (10%)]             | | [t1: Método de cálculo]                |
+|                          | |                                      | | [t2: Tornozeleiras (8%)]      | | [ico:radio-on] [t2: Markup (lucro sobre o custo)] [ico:help] |
+|                          | |                                      | | [t2: Kits/Conjuntos (15%)]    | | [ico:radio-off] [t2: Margem (sobre o preço de venda)] [ico:help] |
+|                          | +--------------------------------------+ +-------------------------------+ |                                        |
+|                          | +-----------------------------------+ +-------------------------------------+ | [t1: Markup (lucro sobre o custo)]  [t3: 100%] |
+|                          | | card3                             | | card4                               | | [chart: slider 0..300% em 100%]        |
+|                          | | [ico:trophy] [h3: Produtos mais rentáveis] | [ico:arrow-down] [h3: Produtos com menor margem] | [t3: 0%]                    [t3: 300%] |
+|                          | | [img: colar] [t1: Colar Coração]  [t2: Margem:] [h3: 65,2%] | [img: anel] [t1: Anel Ajustável] [t2: Margem:] [h3: 28,6%] |              |
+|                          | | [img: brinco] [t1: Brinco Argola] [t2: Margem:] [h3: 62,5%] | [img: tornozeleira] [t1: Tornozeleira] [t2: Margem:] [h3: 30,0%] |      |
+|                          | | [img: pulseira] [t1: Pulseira Elos] [t2: Margem:] [h3: 60,0%] | [img: colar luz] [t1: Colar Ponto de Luz] [t2: Margem:] [h3: 32,0%] |  |
+|                          | +-----------------------------------+ +-------------------------------------+ | +------------------------------------+ |
+|                          | +-------------------------------------------------------------------------+ | | card6                              | |
+|                          | | section                                                                 | | | [t1: Preço de venda por peça]      | |
+|                          | | [ico:layers] [h3: Últimos produtos cadastrados]   [btn4: [ico:plus] Novo Produto] | | [h2: R$ 30,80]                    | |
+|                          | | [t2: Produto] [t2: Categoria] [t2: Custo (R$)] [t2: Preço de Venda (R$)] [t2: Lucro (R$)] [t2: Margem] [t2: Ações] | | [t2: Custo unitário]     [t1: R$ 15,40] | |
+|                          | | [img: colar] [t1: Colar Coração]  [t3: Colares]   [t1: 13,90] [t1: 27,80] [t1: 13,90] [t1: 50,0%] [ico:edit] [ico:trash] | | [t2: Lucro por peça]  [t1: R$ 15,40] | |
+|                          | | [img: brinco] [t1: Brinco Argola] [t3: Brincos]   [t1: 6,00]  [t1: 15,00] [t1: 9,00]  [t1: 60,0%] [ico:edit] [ico:trash] | | [t2: Margem de lucro (sobre a venda)] [t1: 50,0%] | |
+|                          | | [img: pulseira] [t1: Pulseira Elos] [t3: Pulseiras] [t1: 9,50] [t1: 23,75] [t1: 14,25] [t1: 60,0%] [ico:edit] [ico:trash] | | [t2: Custo total (1 peça)] [t1: R$ 15,40] | |
+|                          | |                                                                         | | | [t2: Venda total (1 peça)] [t1: R$ 30,80] | |
+| [img: alianças douradas sobre tecido] |                                                            | | | [t2: Lucro total]       [t1: R$ 15,40] | |
+|                          | +-------------------------------------------------------------------------+ | +------------------------------------+ |
++--------------------------+                                                                             +----------------------------------------+
