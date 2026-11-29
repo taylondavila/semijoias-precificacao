@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Plus, Trash2, Factory, ImagePlus, History } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Factory, History, Gem, Pencil, Tag, Barcode, Layers, Coins, Receipt, Target, CircleHelp, TrendingUp, Percent, BarChart3, Check } from 'lucide-react';
 import Decimal from 'decimal.js';
 import { api } from '../lib/api';
 import { useCategories, useExpenses, useMaterials, useSettings, useSuppliers } from '../lib/hooks';
 import { EXPENSE_TYPES, METHODS, type PriceHistory, type Product } from '../lib/types';
 import { custoComponente, formatBRL, formatNum, formatPct, tentarCalcularPreco, type MetodoLucro } from '../lib/pricing';
-import { Badge, Card, Empty, ErrorBox, Field, Input, Modal, NumInput, PageHeader, Select, Spinner, Toggle, fieldError } from '../components/ui';
-import PriceSummary from '../components/PriceSummary';
+import { Badge, Empty, ErrorBox, Field, Input, Modal, NumInput, PageHeader, Select, Spinner, Toggle, fieldError } from '../components/ui';
+import { FormField, PanelTitle, Thumb, WithIcon } from '../components/kit';
 
 type Comp = { key: string; material_id: string; quantity: string };
 type Form = {
@@ -82,6 +82,8 @@ export default function ProductEditor() {
   const { data: history } = useQuery({ queryKey: ['product', id, 'history'], queryFn: () => api.get<PriceHistory[]>(`/products/${id}/history`), enabled: !isNew });
   const [f, setF] = useState<Form | null>(null);
   const [photo, setPhoto] = useState<File | null>(null);
+  const photoPreview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
+  useEffect(() => () => { if (photoPreview) URL.revokeObjectURL(photoPreview); }, [photoPreview]);
   const [producing, setProducing] = useState(false);
 
   useEffect(() => {
@@ -162,84 +164,138 @@ export default function ProductEditor() {
   const set = <K extends keyof Form>(key: K, v: Form[K]) => setF((s) => (s ? { ...s, [key]: v } : s));
   const setComp = (key: string, patch: Partial<Comp>) => set('components', f.components.map((c) => (c.key === key ? { ...c, ...patch } : c)));
   const err = save.error;
+  const rateMax = f.pricing_method === 'markup' ? 300 : 95;
+  const ratePct = Math.min(100, ((Number(f.profit_rate) || 0) / rateMax) * 100);
+  const photoSrc = photoPreview ?? product?.photo_url ?? null;
+  const addComp = () => set('components', [...f.components, { key: newKey(), material_id: '', quantity: '1' }]);
 
   return (
     <>
-      <Link to="/produtos" className="no-print mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-gold-700"><ArrowLeft size={14} /> Produtos</Link>
-      <PageHeader title={isNew ? 'Novo produto' : f.name} subtitle={isNew ? 'Monte a peça e defina o preço' : `${f.sku} · estoque ${formatNum(product?.stock_qty, 0)} un`}
-        actions={!isNew && f.type === 'montado' && (product?.components?.length ?? 0) > 0 ? (
-          <button className="btn-outline" onClick={() => setProducing(true)}><Factory size={16} /> Produzir</button>
-        ) : undefined} />
+      <PageHeader title={isNew ? 'Montar produto' : f.name || 'Produto'}
+        subtitle={isNew ? 'Monte sua semijoia, adicione os materiais e calcule o custo e o preço de venda' : `${f.sku} · estoque ${formatNum(product?.stock_qty, 0)} un`} />
+      <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
+        <Link to="/produtos" className="inline-flex items-center gap-1 text-sm text-muted hover:text-gold-700"><ArrowLeft size={14} /> Produtos</Link>
+        {!isNew && f.type === 'montado' && (product?.components?.length ?? 0) > 0 && (
+          <button type="button" className="btn-outline" onClick={() => setProducing(true)}><Factory size={16} /> Produzir</button>
+        )}
+      </div>
 
-      <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="grid gap-4 lg:grid-cols-[1fr_360px]">
-        <div className="min-w-0 space-y-4">
-          <Card title="Dados do produto">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Nome" error={fieldError(err, 'name')}><Input value={f.name} onChange={(e) => set('name', e.target.value)} required /></Field>
-              <Field label="Código SKU" error={fieldError(err, 'sku')}><Input value={f.sku} onChange={(e) => set('sku', e.target.value)} required /></Field>
-              <Field label="Categoria">
-                <Select value={f.category_id} onChange={(e) => set('category_id', e.target.value)}>
-                  <option value="">Sem categoria</option>
-                  {cats?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </Select>
-              </Field>
-              <Field label="Tipo">
-                <Select value={f.type} onChange={(e) => set('type', e.target.value as Form['type'])}>
-                  <option value="montado">Montado (com composição de materiais)</option>
-                  <option value="revenda">Revenda (comprado pronto)</option>
-                </Select>
-              </Field>
-              {f.type === 'revenda' && (<>
-                <Field label="Custo de compra por unidade" error={fieldError(err, 'purchase_cost')}><NumInput prefix="R$" value={f.purchase_cost} onChange={(v) => set('purchase_cost', v)} required /></Field>
-                <Field label="Fornecedor">
-                  <Select value={f.supplier_id} onChange={(e) => set('supplier_id', e.target.value)}>
-                    <option value="">—</option>
-                    {sups?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                  </Select>
-                </Field>
-              </>)}
-              <Field label="Descrição" className="sm:col-span-2"><Input value={f.description} onChange={(e) => set('description', e.target.value)} /></Field>
-              <Field label="Estoque mínimo (un)"><NumInput value={f.stock_min} onChange={(v) => set('stock_min', v)} /></Field>
-              <Field label="Foto (opcional)">
-                <label className="input flex cursor-pointer items-center gap-2 text-muted"><ImagePlus size={16} />{photo?.name ?? (product?.photo_url ? 'Trocar imagem' : 'Escolher imagem')}
+      <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_436px]">
+        <div className="min-w-0 space-y-5">
+          {/* Dados do produto */}
+          <section className="card p-4 sm:p-5">
+            <div className="flex flex-col gap-5 sm:flex-row">
+              <div className="relative h-56 w-full shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-[#f3e6dc] to-[#e9d6c6] sm:h-[262px] sm:w-[246px]">
+                {photoSrc ? <img src={photoSrc} alt="" className="size-full object-cover" /> : (
+                  <div className="grid size-full place-items-center text-gold-400"><Gem size={48} strokeWidth={1.2} /></div>
+                )}
+                <label className="absolute bottom-3 right-3 grid size-10 cursor-pointer place-items-center rounded-full bg-white/90 text-ink shadow-md hover:bg-white" title="Trocar foto">
+                  <Pencil size={18} strokeWidth={1.7} />
                   <input type="file" accept="image/*" className="hidden" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
                 </label>
-              </Field>
+              </div>
+              <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2">
+                <FormField label="Nome do produto" required error={fieldError(err, 'name')} className="sm:col-span-2">
+                  <Input value={f.name} onChange={(e) => set('name', e.target.value)} required placeholder="Ex.: Colar Dourado com Pingente" />
+                </FormField>
+                <FormField label="Categoria">
+                  <WithIcon icon={<Tag size={19} strokeWidth={1.6} />}>
+                    <Select className="pl-11" value={f.category_id} onChange={(e) => set('category_id', e.target.value)}>
+                      <option value="">Sem categoria</option>
+                      {cats?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </Select>
+                  </WithIcon>
+                </FormField>
+                <FormField label="SKU" error={fieldError(err, 'sku')}>
+                  <WithIcon icon={<Barcode size={19} strokeWidth={1.6} />}>
+                    <Input className="pl-11" value={f.sku} onChange={(e) => set('sku', e.target.value)} required placeholder="COL-001" />
+                  </WithIcon>
+                </FormField>
+                <FormField label="Descrição" optional className="sm:col-span-2">
+                  <textarea className="input min-h-[58px] resize-y" rows={2} value={f.description} onChange={(e) => set('description', e.target.value)} />
+                </FormField>
+                <FormField label="Tipo">
+                  <Select value={f.type} onChange={(e) => set('type', e.target.value as Form['type'])}>
+                    <option value="montado">Montado (com componentes)</option>
+                    <option value="revenda">Revenda (comprado pronto)</option>
+                  </Select>
+                </FormField>
+                <FormField label="Estoque mínimo (un)">
+                  <NumInput value={f.stock_min} onChange={(v) => set('stock_min', v)} />
+                </FormField>
+                {f.type === 'revenda' && (<>
+                  <FormField label="Custo de compra por unidade" required error={fieldError(err, 'purchase_cost')}>
+                    <NumInput prefix="R$" value={f.purchase_cost} onChange={(v) => set('purchase_cost', v)} required />
+                  </FormField>
+                  <FormField label="Fornecedor">
+                    <Select value={f.supplier_id} onChange={(e) => set('supplier_id', e.target.value)}>
+                      <option value="">—</option>
+                      {sups?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    </Select>
+                  </FormField>
+                </>)}
+              </div>
             </div>
-          </Card>
+          </section>
 
+          {/* Componentes */}
           {f.type === 'montado' && (
-            <Card title="Composição" actions={<button type="button" className="btn-outline" onClick={() => set('components', [...f.components, { key: newKey(), material_id: '', quantity: '1' }])}><Plus size={16} /> Material</button>}>
-              {!materials?.length ? <Empty>Cadastre materiais primeiro em <Link className="text-gold-700 underline" to="/materiais">Materiais</Link>.</Empty> : (
-                <div className="space-y-2">
-                  <div className="hidden grid-cols-[1fr_130px_110px_110px_40px] gap-2 px-1 text-xs font-medium uppercase tracking-wide text-muted sm:grid">
-                    <span>Material</span><span>Quantidade</span><span className="text-right">Custo unit.</span><span className="text-right">Custo</span><span />
-                  </div>
-                  {lines.map((l) => (
-                    <div key={l.key} className="grid grid-cols-[1fr_40px] gap-2 rounded-xl border border-sand-100 p-2 sm:grid-cols-[1fr_130px_110px_110px_40px] sm:items-center sm:border-0 sm:p-0">
-                      <Select value={l.material_id} onChange={(e) => setComp(l.key, { material_id: e.target.value, quantity: matById.get(e.target.value)?.calc_type === 'metro' ? '45' : l.quantity })}>
-                        <option value="">Selecione o material</option>
-                        {materials.map((m) => <option key={m.id} value={m.id}>{m.name} ({m.sku})</option>)}
-                      </Select>
-                      <button type="button" className="btn-danger p-2 sm:order-last" aria-label="Remover" onClick={() => set('components', f.components.filter((c) => c.key !== l.key))}><Trash2 size={16} /></button>
-                      <div className="col-span-2 grid grid-cols-3 gap-2 sm:col-span-3 sm:grid-cols-[130px_110px_110px]">
-                        <NumInput value={l.quantity} onChange={(v) => setComp(l.key, { quantity: v })} suffix={l.m?.consumption_unit ?? ''} />
-                        <div className="self-center text-right text-sm text-muted tabular-nums">{l.m ? `${formatBRL(l.m.unit_cost)}/${l.m.consumption_unit}` : '—'}</div>
-                        <div className="self-center text-right font-medium tabular-nums">{l.cost ? formatBRL(l.cost) : '—'}</div>
-                      </div>
-                    </div>
-                  ))}
-                  <div className="flex justify-between border-t border-sand-100 px-1 pt-3 font-semibold">
-                    <span>Custo total dos materiais</span><span className="font-bold text-xl tabular-nums">{formatBRL(materialCost)}</span>
-                  </div>
-                  {fieldError(err, 'components') && <p className="text-xs text-red-700">{fieldError(err, 'components')}</p>}
+            <section className="card p-4 sm:p-5">
+              <PanelTitle icon={<Layers size={30} strokeWidth={1.5} />} size="lg">
+                Componentes do produto <span className="font-normal">(composição da peça)</span>
+              </PanelTitle>
+              {!materials?.length ? <Empty>Cadastre materiais primeiro em <Link className="text-gold-700 underline" to="/materiais">Materiais</Link>.</Empty> : (<>
+                <div className="overflow-x-auto">
+                  <table className="table min-w-[720px]">
+                    <thead><tr>
+                      <th className="w-8">#</th><th>Componente / Material</th><th className="text-center">Quantidade / Medida</th>
+                      <th className="text-right">Custo por item</th><th className="text-right">Custo total</th><th className="w-10" />
+                    </tr></thead>
+                    <tbody>
+                      {lines.map((l, i) => (
+                        <tr key={l.key}>
+                          <td className="text-[15px]">{i + 1}</td>
+                          <td>
+                            <div className="flex items-center gap-3">
+                              <Thumb src={l.m?.photo_url} className="h-11 w-[72px]" />
+                              <Select className="min-w-0" value={l.material_id} onChange={(e) => setComp(l.key, { material_id: e.target.value, quantity: matById.get(e.target.value)?.calc_type === 'metro' ? '45' : l.quantity })}>
+                                <option value="">Selecione o material</option>
+                                {materials.map((m) => <option key={m.id} value={m.id}>{m.name} ({m.sku})</option>)}
+                              </Select>
+                            </div>
+                          </td>
+                          <td className="w-40"><NumInput value={l.quantity} onChange={(v) => setComp(l.key, { quantity: v })} suffix={l.m?.consumption_unit ?? ''} /></td>
+                          <td className="num text-[15px]">{l.m ? `${formatBRL(l.m.unit_cost)}/${l.m.consumption_unit}` : '—'}</td>
+                          <td className="num text-[17px] font-bold text-good">{l.cost ? formatBRL(l.cost) : '—'}</td>
+                          <td className="text-center">
+                            <button type="button" className="inline-flex p-1.5 text-bad hover:opacity-70" aria-label="Remover componente" onClick={() => set('components', f.components.filter((c) => c.key !== l.key))}>
+                              <Trash2 size={20} strokeWidth={1.7} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-              )}
-            </Card>
+                {fieldError(err, 'components') && <p className="mt-2 text-xs text-bad">{fieldError(err, 'components')}</p>}
+                <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <button type="button" onClick={addComp} className="btn-outline h-14 px-12 text-[19px]"><Plus size={22} /> Adicionar componente</button>
+                  <div className="flex items-center gap-4 rounded-lg bg-gradient-to-b from-[#ecf6df] to-[#e3f0d1] px-7 py-3">
+                    <Coins size={32} strokeWidth={1.5} className="text-[#c98a3b]" />
+                    <span className="text-[19px] font-medium">Custo total:</span>
+                    <span className="text-[34px] font-bold tabular-nums text-good">{formatBRL(materialCost)}</span>
+                  </div>
+                </div>
+              </>)}
+            </section>
           )}
 
-          <Card title="Despesas adicionais">
-            <Field label="Custo adicional por unidade" hint="Qualquer custo extra fixo além das despesas abaixo"><NumInput prefix="R$" value={f.additional_cost} onChange={(v) => set('additional_cost', v)} /></Field>
+          {/* Despesas */}
+          <section className="card p-4 sm:p-5">
+            <PanelTitle icon={<Receipt size={24} strokeWidth={1.6} />}>Despesas adicionais</PanelTitle>
+            <FormField label="Custo adicional por unidade" hint="Qualquer custo extra fixo além das despesas abaixo" className="max-w-xs">
+              <NumInput prefix="R$" value={f.additional_cost} onChange={(v) => set('additional_cost', v)} />
+            </FormField>
             <div className="mt-3 space-y-1">
               {!expenses?.length && <p className="text-sm text-muted">Nenhuma despesa cadastrada. Cadastre taxas de cartão, impostos, embalagem etc. em <Link to="/configuracoes" className="text-gold-700 underline">Configurações</Link>.</p>}
               {expenses?.map((e) => (
@@ -253,13 +309,14 @@ export default function ProductEditor() {
                 </label>
               ))}
             </div>
-          </Card>
+          </section>
 
           {!isNew && history && (
-            <Card title={<span className="flex items-center gap-2"><History size={18} /> Histórico de custo e preço</span>}>
+            <section className="card p-4 sm:p-5">
+              <PanelTitle icon={<History size={22} strokeWidth={1.6} />}>Histórico de custo e preço</PanelTitle>
               {!history.length ? <Empty>Sem alterações registradas.</Empty> : (
                 <div className="overflow-x-auto"><table className="table">
-                  <thead><tr><th>Data</th><th>Motivo</th><th className="num">Custo</th><th className="num">Preço</th></tr></thead>
+                  <thead><tr><th>Data</th><th>Motivo</th><th className="text-right">Custo</th><th className="text-right">Preço</th></tr></thead>
                   <tbody>{history.map((h) => (
                     <tr key={h.id}>
                       <td className="whitespace-nowrap text-muted">{new Date(h.created_at).toLocaleString('pt-BR')}</td>
@@ -270,35 +327,75 @@ export default function ProductEditor() {
                   ))}</tbody>
                 </table></div>
               )}
-            </Card>
+            </section>
           )}
         </div>
 
-        <div className="min-w-0 space-y-4 lg:sticky lg:top-6 lg:self-start">
-          <Card title="Precificação">
-            <div className="space-y-3">
+        {/* Precificação */}
+        <div className="min-w-0 xl:sticky xl:top-4 xl:self-start">
+          <section className="card overflow-hidden">
+            <div className="flex items-center gap-4 border-b border-sand-100 bg-white/40 px-5 py-4">
+              <Target size={34} strokeWidth={1.6} className="text-[#c98a3b]" />
+              <h2 className="text-[26px] font-bold">Precificação</h2>
+            </div>
+            <div className="space-y-4 p-4 sm:p-5">
               <div className="grid grid-cols-2 gap-2">
                 {(['markup', 'margem'] as MetodoLucro[]).map((m) => (
-                  <button type="button" key={m} onClick={() => set('pricing_method', m)} className={`rounded-xl border px-2 py-2 text-xs leading-tight transition ${f.pricing_method === m ? 'border-gold-400 bg-gold-300/15 text-gold-700' : 'border-sand-200 bg-white'}`}>
-                    <div className="text-sm font-medium">{m === 'markup' ? 'Markup' : 'Margem'}</div>{m === 'markup' ? 'lucro sobre o custo' : 'lucro sobre a venda'}
+                  <button type="button" key={m} onClick={() => set('pricing_method', m)}
+                    className={`rounded-lg border px-2 py-2 text-xs leading-tight transition ${f.pricing_method === m ? 'border-gold-400 bg-[#fdf1e0] text-gold-700' : 'border-sand-200 bg-white'}`}>
+                    <div className="text-sm font-semibold">{m === 'markup' ? 'Markup' : 'Margem'}</div>{m === 'markup' ? 'lucro sobre o custo' : 'lucro sobre a venda'}
                   </button>
                 ))}
               </div>
-              <Field label={f.pricing_method === 'markup' ? 'Markup desejado' : 'Margem desejada'} error={fieldError(err, 'profit_rate')} hint={METHODS[f.pricing_method]}>
-                <NumInput suffix="%" value={f.profit_rate} onChange={(v) => set('profit_rate', v)} />
-              </Field>
+              <div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex items-center gap-2 text-[19px]">
+                    {f.pricing_method === 'markup' ? 'Markup' : 'Margem de lucro'}
+                    <span title={METHODS[f.pricing_method]} className="text-ink/70"><CircleHelp size={20} strokeWidth={1.6} /></span>
+                  </span>
+                  <div className="w-28"><NumInput suffix="%" value={f.profit_rate} onChange={(v) => set('profit_rate', v)} /></div>
+                </div>
+                <input type="range" min={0} max={rateMax} step={1} value={Math.min(Number(f.profit_rate) || 0, rateMax)} aria-label="Taxa de lucro"
+                  onChange={(e) => set('profit_rate', e.target.value)}
+                  className="mt-5 h-1.5 w-full cursor-pointer appearance-none rounded-full accent-gold-500"
+                  style={{ background: `linear-gradient(90deg, #d59a3b ${ratePct}%, #e6e0e2 ${ratePct}%)` }} />
+                <div className="mt-2 flex justify-between text-[15px]"><span>0%</span><span>{rateMax}%</span></div>
+                {fieldError(err, 'profit_rate') && <p className="mt-1 text-xs text-bad">{fieldError(err, 'profit_rate')}</p>}
+              </div>
               <Toggle checked={f.manual} onChange={(v) => set('manual', v)} label="Definir preço de venda manualmente" />
               {f.manual && <NumInput prefix="R$" value={f.manual_price} onChange={(v) => set('manual_price', v)} placeholder="Preço manual" />}
+
+              {result?.ok ? (<>
+                <div className="rounded-lg bg-gradient-to-b from-[#ecf6df] to-[#e3f0d1] px-5 py-4">
+                  <div className="flex items-center gap-4">
+                    <Tag size={34} strokeWidth={1.6} className="text-good" />
+                    <span className="text-[22px] font-semibold">{result.r.precoManual ? 'Preço de venda (manual)' : 'Preço de venda'}</span>
+                  </div>
+                  <div className="pl-[50px] text-[46px] font-bold leading-tight tracking-tight text-good tabular-nums">{formatBRL(result.r.precoUnitario)}</div>
+                </div>
+                <dl className="rounded-lg border border-sand-100 bg-white/50 px-4 text-[16px]">
+                  {[
+                    [<Coins key="i" size={22} strokeWidth={1.6} />, 'Custo da peça', formatBRL(result.r.custoUnitario)],
+                    [<TrendingUp key="i" size={22} strokeWidth={1.8} />, 'Lucro por peça', formatBRL(result.r.lucroUnitario)],
+                    [<Percent key="i" size={22} strokeWidth={1.8} />, 'Margem de lucro', formatPct(result.r.margemReal)],
+                    [<BarChart3 key="i" size={22} strokeWidth={2.2} />, 'Markup (sobre o custo)', formatPct(result.r.markupReal)],
+                  ].map(([icon, label, value], i) => (
+                    <div key={i} className="flex items-center gap-3 border-b border-sand-100 py-3 last:border-0">
+                      <span className="text-[#c98a3b]">{icon}</span>
+                      <dt className="flex-1">{label}</dt>
+                      <dd className={`font-semibold tabular-nums ${label === 'Lucro por peça' && result.r.lucroUnitario.isNegative() ? 'text-bad' : ''}`}>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </>) : <p className="rounded-lg bg-red-50 p-3 text-sm text-bad">{result?.erro}</p>}
+
+              {err && <ErrorBox error={err} />}
+              <button className="btn-primary h-[70px] w-full text-[24px]" disabled={save.isPending || !result?.ok}>
+                <Check size={32} strokeWidth={2.4} /> {save.isPending ? 'Salvando…' : 'Salvar produto'}
+              </button>
+              {!isNew && <button type="button" className="btn-danger w-full" onClick={() => confirm('Excluir este produto?') && del.mutate()}><Trash2 size={16} /> Excluir produto</button>}
             </div>
-            <div className="mt-4 rounded-xl bg-sand-50 p-3">
-              {result?.ok ? <PriceSummary r={result.r} /> : <p className="text-sm text-red-700">{result?.erro}</p>}
-            </div>
-            {err && <div className="mt-3"><ErrorBox error={err} /></div>}
-            <div className="mt-4 flex flex-col gap-2">
-              <button className="btn-primary" disabled={save.isPending || !result?.ok}>{save.isPending ? 'Salvando…' : 'Salvar produto'}</button>
-              {!isNew && <button type="button" className="btn-danger" onClick={() => confirm('Excluir este produto?') && del.mutate()}><Trash2 size={16} /> Excluir</button>}
-            </div>
-          </Card>
+          </section>
         </div>
       </form>
       {producing && product && <ProduceModal product={product} onClose={() => setProducing(false)} />}

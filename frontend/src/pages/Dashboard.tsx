@@ -1,8 +1,8 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowDown, ArrowUp, BarChart3, Box, Calculator, CircleHelp, Clock, Gem, HandCoins, Layers, Pencil, Plus,
+  AlertTriangle, ArrowDown, ArrowUp, BarChart3, Box, Calculator, CircleHelp, Clock, HandCoins, Layers, Pencil, Plus,
   ShoppingCart, Tag, Trash2, Trophy,
 } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -11,6 +11,7 @@ import { api } from '../lib/api';
 import { useSettings } from '../lib/hooks';
 import { formatBRL, formatPct, tentarCalcularPreco, type MetodoLucro } from '../lib/pricing';
 import { Empty, NumInput, PageHeader, Spinner } from '../components/ui';
+import { Kpi, PanelTitle, Thumb } from '../components/kit';
 
 interface Slim {
   id: number; name: string; sku: string; category: string | null; photo_url?: string | null;
@@ -28,40 +29,8 @@ const COLORS = { cost: '#f3c29a', sale: '#d79a35' };
 const PIE = ['#e3aa52', '#f6cf93', '#f1ab96', '#d3a9d6', '#b55a9b', '#dcc6e6', '#c9b08a', '#9fb8a0'];
 const panel = 'card p-4 sm:p-5';
 
-function PanelTitle({ icon, children, tone = 'text-[#c98a3b]', right }: { icon: ReactNode; children: ReactNode; tone?: string; right?: ReactNode }) {
-  return (
-    <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 className="flex items-center gap-3 text-[18px] font-semibold">
-        <span className={tone}>{icon}</span>
-        {children}
-      </h2>
-      {right}
-    </div>
-  );
-}
 
-function Thumb({ src, className = 'h-9 w-16' }: { src?: string | null; className?: string }) {
-  return src ? (
-    <img src={src} alt="" className={`${className} shrink-0 rounded-md object-cover`} />
-  ) : (
-    <span className={`${className} grid shrink-0 place-items-center rounded-md bg-[#f6eee8] text-gold-400`}>
-      <Gem size={16} strokeWidth={1.5} />
-    </span>
-  );
-}
 
-function Kpi({ icon, label, value, children, valueCls = '' }: { icon: ReactNode; label: ReactNode; value: string; children?: ReactNode; valueCls?: string }) {
-  return (
-    <div className="card flex items-start gap-5 px-5 py-4">
-      <span className="mt-0.5 text-[#c78a3f]">{icon}</span>
-      <div className="min-w-0">
-        <div className="text-[15px] leading-snug text-ink">{label}</div>
-        <div className={`mt-2 text-2xl font-bold tabular-nums tracking-tight xl:text-[25px] ${valueCls}`}>{value}</div>
-        {children}
-      </div>
-    </div>
-  );
-}
 
 function RankCard({ title, items, good }: { title: string; items: Slim[]; good: boolean }) {
   return (

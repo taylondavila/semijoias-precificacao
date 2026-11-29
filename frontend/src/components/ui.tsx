@@ -82,11 +82,11 @@ export function NumInput({ value, onChange, prefix, suffix, ...rest }: { value: 
   }, [value]);
   return (
     <div className="relative">
-      {prefix && <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted">{prefix}</span>}
+      {prefix && <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[15px] text-ink">{prefix}</span>}
       <input
         inputMode="decimal"
         {...rest}
-        className={`input tabular-nums ${prefix ? 'pl-9' : ''} ${suffix ? 'pr-10' : ''}`}
+        className={`input tabular-nums ${prefix ? 'pl-10' : ''} ${suffix ? (suffix.length > 4 ? 'pr-20' : 'pr-10') : ''} ${rest.className ?? ''}`}
         value={text}
         onChange={(e) => {
           const t = e.target.value.replace(/[^\d.,-]/g, '');
@@ -95,7 +95,7 @@ export function NumInput({ value, onChange, prefix, suffix, ...rest }: { value: 
           onChange(d ? d.toString() : '');
         }}
       />
-      {suffix && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted">{suffix}</span>}
+      {suffix && <span className={`pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-sm ${suffix.length > 4 ? 'rounded bg-[#fbe6c8] px-2.5 py-1 text-ink' : 'pr-1 text-muted'}`}>{suffix}</span>}
     </div>
   );
 }

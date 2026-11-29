@@ -37,11 +37,11 @@ body { @apply text-ink font-sans antialiased; }
 
 @layer components {
   .card { @apply bg-cream rounded-xl border border-white/90 shadow-[0_1px_2px_rgba(92,50,62,0.05),0_6px_18px_rgba(150,105,85,0.08)]; }
-  .input { @apply w-full rounded-md border border-sand-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-gold-400 focus:ring-2 focus:ring-gold-300/40 disabled:bg-sand-50; }
-  .label { @apply block text-xs font-medium uppercase tracking-wide text-muted mb-1; }
+  .input { @apply w-full rounded-md border border-[#ddd3ce] bg-white px-3.5 py-2.5 text-[15px] outline-none transition focus:border-gold-400 focus:ring-2 focus:ring-gold-300/40 disabled:bg-sand-50; }
+  .label { @apply block text-[14px] font-medium text-ink mb-1.5; }
   .btn-primary { @apply btn bg-gradient-to-b from-[#c9914a] to-[#bd843a] text-white hover:brightness-105 shadow-[0_1px_3px_rgba(120,70,20,0.3)]; }
   .btn-ghost { @apply btn text-ink hover:bg-sand-50; }
-  .btn-outline { @apply btn border border-sand-200 bg-white hover:border-gold-400 hover:text-gold-700; }
+  .btn-outline { @apply btn border border-gold-500 bg-[#fffaf3] text-gold-700 hover:bg-[#fdf1e0]; }
   .btn-danger { @apply btn text-red-700 hover:bg-red-50; }
   .table { @apply w-full text-sm; }
   .table th { @apply text-left font-semibold text-[13px] text-ink bg-sand-50 px-3 py-2 whitespace-nowrap first:rounded-l last:rounded-r; }
