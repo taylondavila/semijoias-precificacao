@@ -349,3 +349,33 @@ td.tbl__actions .ico { width: 20px; height: 20px; margin: 0 10px; vertical-align
 }
 .summary__row dt { color: var(--ink); font-size: 14.5px; }
 .summary__row dd { font-weight: 600; font-size: 14.5px; }
+
+/* ---------- icons (stage 4) ---------- */
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.ico {
+  fill: none; stroke: currentColor; stroke-width: 1.6;
+  stroke-linecap: round; stroke-linejoin: round;
+  color: var(--gold);
+}
+.ico__dot { fill: #e7863a; stroke: none; }
+.brand .ico { color: #f0c862; stroke-width: 1.3; }
+.nav__list .ico { color: #f4d6b2; width: 22px; height: 22px; }
+.nav__list .btn .ico { color: #fff; }
+.nav2__menu .ico { color: var(--ink); stroke-width: 1.8; }
+.btn2 .ico { color: var(--ink); width: 26px; height: 26px; }
+.btn3 .ico--store {
+  color: #fff; stroke-width: 1.7; padding: 6px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #c8743e, #a3532a);
+}
+.btn3 .ico--chevron { color: var(--ink); stroke-width: 2; }
+.card > .ico { stroke-width: 1.5; color: #c78a3f; }
+.card--profit > .ico { stroke-width: 2.6; width: 34px; }
+.pill .ico { color: var(--green); stroke-width: 2.4; }
+.panel__title .ico { width: 24px; height: 24px; color: #c98a3b; }
+.card3 .panel__title .ico { color: #4f8a2c; }
+.card4 .panel__title .ico { color: #c2262f; stroke-width: 2; }
+.calc__field .ico, .radio .ico { color: #6e5a5c; stroke-width: 1.5; }
+.btn4 .ico { color: #fff; stroke-width: 2.2; }
+td.tbl__actions .ico--edit { color: var(--ink); }
+td.tbl__actions .ico--trash { color: #c8262f; }
+img.thumb { object-fit: cover; background: none; }
