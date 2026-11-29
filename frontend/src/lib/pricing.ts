@@ -246,3 +246,18 @@ export function tentarCalcularPreco(input: PrecoInput): { ok: true; r: PrecoResu
     return { ok: false, erro: e instanceof Error ? e.message : String(e) };
   }
 }
+
+/** Custo por unidade de consumo calculado ao vivo no formulário, sem lançar erro. */
+export function tentarCusto(m: MaterialCalcInput): { ok: true; v: Decimal } | { ok: false; erro: string } {
+  try {
+    const temDados =
+      (m.tipo_calculo === 'metro' && m.custo_metro) ||
+      (m.tipo_calculo === 'pacote' && m.custo_pacote && m.qtd_pecas_pacote) ||
+      (m.tipo_calculo === 'unidade' && (m.custo_unitario || (m.custo_compra && m.quantidade_adquirida))) ||
+      (m.tipo_calculo === 'personalizado' && m.custo_compra && m.quantidade_adquirida);
+    if (!temDados) return { ok: false, erro: 'Preencha os campos para ver o custo calculado.' };
+    return { ok: true, v: custoUnitarioMaterial(m) };
+  } catch (e) {
+    return { ok: false, erro: e instanceof Error ? e.message : String(e) };
+  }
+}

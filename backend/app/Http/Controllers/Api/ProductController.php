@@ -67,7 +67,7 @@ class ProductController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate($this->rules($request));
+        $data = Owned::zeroIfNull($request->validate($this->rules($request)), ['stock_min', 'purchase_cost', 'additional_cost']);
         $settings = Setting::current();
         $data['pricing_method'] ??= $settings->default_method;
         $data['profit_rate'] ??= $settings->default_rate;
@@ -94,7 +94,7 @@ class ProductController extends Controller
 
     public function update(Request $request, Product $product)
     {
-        $data = $request->validate($this->rules($request, $product->id));
+        $data = Owned::zeroIfNull($request->validate($this->rules($request, $product->id)), ['stock_min', 'purchase_cost', 'additional_cost']);
         $data['pricing_method'] ??= $product->pricing_method;
         $data['profit_rate'] ??= $product->profit_rate;
         if (! array_key_exists('expense_ids', $data)) {

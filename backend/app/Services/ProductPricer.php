@@ -52,8 +52,9 @@ class ProductPricer
     /** Recalcula, salva o cache no produto e registra histórico se mudou. */
     public function refresh(Product $product, string $reason = 'Recálculo'): Product
     {
-        $oldCost = $product->getOriginal('unit_cost');
-        $oldPrice = $product->getOriginal('sale_price');
+        $isNew = $product->wasRecentlyCreated && ! $product->priceHistories()->exists();
+        $oldCost = $isNew ? null : $product->getOriginal('unit_cost');
+        $oldPrice = $isNew ? null : $product->getOriginal('sale_price');
 
         try {
             $r = $this->compute($product);

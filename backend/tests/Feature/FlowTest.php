@@ -60,6 +60,9 @@ class FlowTest extends TestCase
         $this->assertSame('10.0000', $x['fecho']['stock_qty']); // 2 pacotes × 5
         $this->assertSame('1.50000000', $x['emb']['unit_cost']);
         $this->postJson('/api/materials', ['name' => 'X', 'sku' => 'X', 'calc_type' => 'pacote', 'pack_quantity' => 0, 'pack_cost' => 9])->assertStatus(422);
+        // campos opcionais vazios (como o app envia) não podem quebrar
+        $this->postJson('/api/materials', ['name' => 'Y', 'sku' => 'Y', 'calc_type' => 'metro', 'cost_per_meter' => 18, 'quantity_purchased' => '', 'stock_min' => '', 'purchase_cost' => '', 'add_to_stock' => true])->assertCreated();
+        $this->postJson('/api/products', ['name' => 'Z', 'sku' => 'Z', 'type' => 'revenda', 'purchase_cost' => 10, 'additional_cost' => '', 'stock_min' => '', 'manual_price' => ''])->assertCreated()->assertJsonPath('sale_price', '20.00');
     }
 
     public function test_montagem_e_preco(): void

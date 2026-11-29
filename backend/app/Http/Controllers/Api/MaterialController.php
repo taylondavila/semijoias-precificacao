@@ -59,7 +59,7 @@ class MaterialController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate($this->rules($request));
+        $data = Owned::zeroIfNull($request->validate($this->rules($request)), ['stock_min', 'quantity_purchased']);
         $material = DB::transaction(function () use ($data) {
             $m = new Material(collect($data)->except('add_to_stock')->all());
             $this->fillPurchaseCost($m);
@@ -88,7 +88,7 @@ class MaterialController extends Controller
 
     public function update(Request $request, Material $material)
     {
-        $data = $request->validate($this->rules($request, $material->id));
+        $data = Owned::zeroIfNull($request->validate($this->rules($request, $material->id)), ['stock_min', 'quantity_purchased']);
         $oldCost = $material->unit_cost;
         $material->fill(collect($data)->except('add_to_stock')->all());
         $this->fillPurchaseCost($material);
