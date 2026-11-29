@@ -1,0 +1,26 @@
+background: shell aprovado — reutilizado
+
++-- nav (shell) --+ +-- nav2 (shell) ---------------------------------------------------------------+
+| [btn: [ico:list] Tabela de Preços]  [h1: Tabela de preços]               [btn2:[ico:bell]] [btn3: Minha Loja] |
+|                 | | [t2: Consulte os preços, margens e lucratividade dos seus produtos]            |
+|                 | +--------------------------------------------------------------------------------+
+|                 | +-- card ----------------+ +-- card ------------------+ +-- card ---------------------+
+|                 | | [ico:box] [t1: Custo total do estoque] [h2: R$ 3.420,50] | [ico:cart] [t1: Valor estimado de venda] [h2: R$ 8.551,20] | [ico:bars] [t1: Lucro potencial] [h2: R$ 5.130,70] [t3: ↑ 150,0%] |
+|                 | +------------------------+ +--------------------------+ +-----------------------------+
+|                 | +-- section ------------------------------------------------------------------------+
+|                 | | [ico:tag] [h2: Tabela de preços]                     [btn3: [ico:download] Exportar CSV] [btn: [ico:printer] Imprimir] |
+|                 | |           [t2: Lista de produtos com custo, preço de venda, lucro e margem de lucro] |
+|                 | | [in: [ico:search] Pesquisar produto...] [t1: Categoria] [in: Todas as categorias] [t1: Margem de lucro] [in: Todas] [btn: [ico:filter] Filtrar] |
+|                 | | [t2: Produto] [t2: SKU] [t2: Custo unitário] [t2: Preço de venda] [t2: Lucro por unidade] [t2: Margem] [t2: Ações] |
+|                 | | [img: colar] [t1: Colar Dourado] [t3: Colares] [t1: COL-001] [t1: R$ 13,90] [t1: R$ 27,80] [t3: R$ 13,90] [t3: 100%] [ico:edit] [ico:copy] [ico:trash] |
+|                 | | [img: pulseira] [t1: Pulseira Delicada] [t3: Pulseiras] [t1: PUL-002] ... [t3: 140%] [ico:edit] [ico:copy] [ico:trash] |
+|                 | | [img: brinco] [t1: Brinco Pérola] [t3: Brincos] [t1: BRI-003] ... [t3: 142%] [ico:edit] [ico:copy] [ico:trash] |
+|                 | | [t2: Mostrando 1 a 10 de 48 produtos]  [t2: Itens por página:] [in: 10] [lnk: <] [btn: 1] [lnk: 2] [lnk: 3] [lnk: 4] [lnk: 5] [lnk: >] |
+|                 | +-----------------------------------------------------------------------------------+
+|                 | +-- card2 -------------------------------------+ +-- card2 ---------------------------------+
+|                 | | [ico:bars] [h3: Comparativo: Custo x Preço de Venda] | [ico:trophy] [h3: Produtos mais lucrativos] |
+|                 | | [t3: Custo] [t3: Preço de Venda]               | | [av: 1] [img: colar] [t1: Colar Dourado] [t2: Lucro:] [h3: R$ 13,90] [t2: Margem:] [t3: 100%] |
+|                 | | [chart: barras agrupadas 3 produtos]           | | [av: 2] [img: pulseira] [t1: Pulseira Delicada] ... [t3: 140%] |
+|                 | | [t3: Colar Dourado] [t3: Pulseira Delicada] [t3: Brinco Pérola] | [av: 3] [img: brinco] [t1: Brinco Pérola] ... [t3: 142%] |
+| [img: alianças] | +----------------------------------------------+ +-----------------------------------------+
++-----------------+

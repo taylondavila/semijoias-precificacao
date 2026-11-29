@@ -32,7 +32,7 @@ class PriceTableController extends Controller
 
     public function index(Request $request)
     {
-        return $this->query($request)->get(['id', 'name', 'sku', 'category_id', 'type', 'pricing_method', 'profit_rate', 'manual_price', 'unit_cost', 'sale_price', 'unit_profit', 'real_margin', 'pricing_error']);
+        return $this->query($request)->get(['id', 'name', 'sku', 'category_id', 'photo_path', 'type', 'pricing_method', 'profit_rate', 'manual_price', 'unit_cost', 'sale_price', 'unit_profit', 'real_margin', 'pricing_error']);
     }
 
     public function export(Request $request): StreamedResponse
