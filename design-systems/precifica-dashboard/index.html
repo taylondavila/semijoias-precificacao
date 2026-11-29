@@ -4,15 +4,276 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dashboard · Precifica Semi Joias</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
   <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
   <div class="app">
-    <aside class="sidebar">
+    <aside class="sidebar nav">
       <img class="sidebar__art" src="assets/rings.png" alt="">
+      <div class="brand">
+        <span class="ico ico--diamond" aria-hidden="true"></span>
+        <p class="brand__name">Precifica<br>Semi Joias</p>
+      </div>
+      <nav>
+        <ul class="nav__list">
+          <li><a class="btn" href="#"><span class="ico ico--home" aria-hidden="true"></span><span>Dashboard</span></a></li>
+          <li><a class="lnk" href="#"><span class="ico ico--gem" aria-hidden="true"></span><span>Materiais</span></a></li>
+          <li><a class="lnk" href="#"><span class="ico ico--heart" aria-hidden="true"></span><span>Produtos</span></a></li>
+          <li><a class="lnk" href="#"><span class="ico ico--tools" aria-hidden="true"></span><span>Montagem de Peças</span></a></li>
+          <li><a class="lnk" href="#"><span class="ico ico--calc" aria-hidden="true"></span><span>Calculadora</span></a></li>
+          <li><a class="lnk" href="#"><span class="ico ico--box2" aria-hidden="true"></span><span>Estoque</span></a></li>
+          <li><a class="lnk" href="#"><span class="ico ico--list" aria-hidden="true"></span><span>Tabela de Preços</span></a></li>
+          <li><a class="lnk" href="#"><span class="ico ico--report" aria-hidden="true"></span><span>Relatórios</span></a></li>
+          <li><a class="lnk" href="#"><span class="ico ico--folder" aria-hidden="true"></span><span>Categorias</span></a></li>
+          <li><a class="lnk" href="#"><span class="ico ico--users" aria-hidden="true"></span><span>Fornecedores</span></a></li>
+          <li><a class="lnk" href="#"><span class="ico ico--gear" aria-hidden="true"></span><span>Configurações</span></a></li>
+        </ul>
+      </nav>
     </aside>
+
     <main class="main">
       <img class="main__art" src="assets/necklace.png" alt="">
+
+      <header class="nav2">
+        <button class="nav2__menu" type="button" aria-label="Menu"><span class="ico ico--menu" aria-hidden="true"></span></button>
+        <div class="nav2__title">
+          <h1 class="h1">Dashboard</h1>
+          <p class="t2 nav2__sub">Visão geral da sua precificação e lucratividade</p>
+        </div>
+        <button class="btn2" type="button" aria-label="Notificações"><span class="ico ico--bell" aria-hidden="true"></span></button>
+        <button class="btn3" type="button"><span class="ico ico--store" aria-hidden="true"></span><span>Minha Loja</span><span class="ico ico--chevron" aria-hidden="true"></span></button>
+      </header>
+
+      <section class="kpis">
+        <article class="card ">
+          <span class="ico ico--box" aria-hidden="true"></span>
+          <div class="card__body">
+            <p class="t1">Produtos<br>cadastrados</p>
+            <p class="h2">48</p>
+          </div>
+        </article>
+        <article class="card ">
+          <span class="ico ico--layers" aria-hidden="true"></span>
+          <div class="card__body">
+            <p class="t1">Materiais<br>cadastrados</p>
+            <p class="h2">72</p>
+          </div>
+        </article>
+        <article class="card card--money">
+          <span class="ico ico--cart" aria-hidden="true"></span>
+          <div class="card__body">
+            <p class="t1">Custo total<br>do estoque</p>
+            <p class="h2">R$ 3.420,50</p>
+          </div>
+        </article>
+        <article class="card card--money card--green">
+          <span class="ico ico--tag" aria-hidden="true"></span>
+          <div class="card__body">
+            <p class="t1">Valor estimado<br>de venda</p>
+            <p class="h2">R$ 8.551,20</p>
+          </div>
+        </article>
+        <article class="card card--profit">
+          <span class="ico ico--bars" aria-hidden="true"></span>
+          <div class="card__body">
+            <p class="t1">Lucro potencial</p>
+            <p class="h2">R$ 5.130,70</p>
+          <p class="t3 pill"><span class="ico ico--arrow-up" aria-hidden="true"></span>150,0%</p>
+          </div>
+        </article>
+      </section>
+
+      <div class="grid">
+        <article class="card2 card2--bars">
+          <h3 class="h3 panel__title"><span class="ico ico--hand-coin" aria-hidden="true"></span>Comparativo: Custo x Preço de Venda</h3>
+          <ul class="legend-inline">
+            <li class="t3"><span class="dot dot--cost"></span>Custo</li>
+            <li class="t3"><span class="dot dot--sale"></span>Preço de Venda</li>
+          </ul>
+          <svg class="bars" viewBox="0 0 500 160" role="img" aria-label="Custo x preço de venda por produto">
+          <line class="bars__grid" x1="62" y1="10" x2="500" y2="10"/>
+          <text class="bars__ylabel" x="52" y="14">R$ 200</text>
+          <line class="bars__grid" x1="62" y1="40" x2="500" y2="40"/>
+          <text class="bars__ylabel" x="52" y="44">R$ 150</text>
+          <line class="bars__grid" x1="62" y1="70" x2="500" y2="70"/>
+          <text class="bars__ylabel" x="52" y="74">R$ 100</text>
+          <line class="bars__grid" x1="62" y1="100" x2="500" y2="100"/>
+          <text class="bars__ylabel" x="52" y="104">R$ 50</text>
+          <line class="bars__grid" x1="62" y1="130" x2="500" y2="130"/>
+          <text class="bars__ylabel" x="52" y="134">R$ 0</text>
+          <rect class="bars__cost" x="75" y="88.0" width="29" height="42.0" rx="3"/>
+          <rect class="bars__sale" x="107" y="37.0" width="29" height="93.0" rx="3"/>
+          <text class="bars__xlabel" x="106" y="149">Colar Coração</text>
+          <rect class="bars__cost" x="163" y="103.0" width="29" height="27.0" rx="3"/>
+          <rect class="bars__sale" x="195" y="73.0" width="29" height="57.0" rx="3"/>
+          <text class="bars__xlabel" x="194" y="149">Pulseira Elos</text>
+          <rect class="bars__cost" x="251" y="101.8" width="29" height="28.2" rx="3"/>
+          <rect class="bars__sale" x="283" y="58.0" width="29" height="72.0" rx="3"/>
+          <text class="bars__xlabel" x="282" y="149">Brinco Argola</text>
+          <rect class="bars__cost" x="339" y="109.0" width="29" height="21.0" rx="3"/>
+          <rect class="bars__sale" x="371" y="86.8" width="29" height="43.2" rx="3"/>
+          <text class="bars__xlabel" x="370" y="149">Anel Ajustável</text>
+          <rect class="bars__cost" x="427" y="100.0" width="29" height="30.0" rx="3"/>
+          <rect class="bars__sale" x="459" y="64.0" width="29" height="66.0" rx="3"/>
+          <text class="bars__xlabel" x="458" y="149">Tornozeleira</text>
+          </svg>
+        </article>
+
+        <article class="card2 card2--donut">
+          <h3 class="h3 panel__title"><span class="ico ico--clock" aria-hidden="true"></span>Produtos por Categoria</h3>
+          <div class="donut">
+            <div class="donut__chart">
+              <svg viewBox="0 0 200 200" role="img" aria-label="Produtos por categoria">
+                <g transform="rotate(-90 100 100)">
+            <circle class="donut__seg" r="70" cx="100" cy="100" stroke="#e3aa52" stroke-dasharray="151.94 287.88" stroke-dashoffset="0"/>
+            <circle class="donut__seg" r="70" cx="100" cy="100" stroke="#f6cf93" stroke-dasharray="72.77 367.05" stroke-dashoffset="-153.94"/>
+            <circle class="donut__seg" r="70" cx="100" cy="100" stroke="#f1ab96" stroke-dasharray="63.97 375.85" stroke-dashoffset="-228.71"/>
+            <circle class="donut__seg" r="70" cx="100" cy="100" stroke="#b55a9b" stroke-dasharray="33.19 406.64" stroke-dashoffset="-294.68"/>
+            <circle class="donut__seg" r="70" cx="100" cy="100" stroke="#d3a9d6" stroke-dasharray="41.98 397.84" stroke-dashoffset="-329.87"/>
+            <circle class="donut__seg" r="70" cx="100" cy="100" stroke="#dcc6e6" stroke-dasharray="63.97 375.85" stroke-dashoffset="-373.85"/>
+                </g>
+              </svg>
+              <p class="donut__center"><span class="h2">48</span><span class="t2">produtos</span></p>
+            </div>
+            <ul class="donut__legend">
+            <li class="t2"><span class="dot dot--c1"></span>Colares (35%)</li>
+            <li class="t2"><span class="dot dot--c2"></span>Pulseiras (17%)</li>
+            <li class="t2"><span class="dot dot--c3"></span>Brincos (15%)</li>
+            <li class="t2"><span class="dot dot--c4"></span>Anéis (10%)</li>
+            <li class="t2"><span class="dot dot--c5"></span>Tornozeleiras (8%)</li>
+            <li class="t2"><span class="dot dot--c6"></span>Kits/Conjuntos (15%)</li>
+            </ul>
+          </div>
+        </article>
+
+        <aside class="rail">
+          <h3 class="h3 panel__title"><span class="ico ico--calc2" aria-hidden="true"></span>Calculadora de Precificação</h3>
+          <form class="calc">
+            <label class="calc__field">
+              <span class="t2">Custo dos materiais (por peça) <span class="ico ico--help" aria-hidden="true"></span></span>
+              <input class="in" type="text" value="R$  13,90">
+            </label>
+            <label class="calc__field">
+              <span class="t2 calc__label2">Custo adicional<br>(embalagem, mão de obra etc.) <span class="ico ico--help" aria-hidden="true"></span></span>
+              <input class="in" type="text" value="R$  1,50">
+            </label>
+            <label class="calc__field">
+              <span class="t1">Quantidade</span>
+              <input class="in" type="text" value="1">
+            </label>
+            <fieldset class="calc__method">
+              <legend class="t1">Método de cálculo</legend>
+              <label class="radio"><input type="radio" name="metodo" checked><span class="t2">Markup (lucro sobre o custo)</span><span class="ico ico--help" aria-hidden="true"></span></label>
+              <label class="radio"><input type="radio" name="metodo"><span class="t2">Margem (sobre o preço de venda)</span><span class="ico ico--help" aria-hidden="true"></span></label>
+            </fieldset>
+            <div class="calc__slider">
+              <div class="calc__sliderhead"><span class="t1">Markup (lucro sobre o custo)</span><span class="t3 badge">100%</span></div>
+              <input class="range" type="range" min="0" max="300" value="100">
+              <div class="calc__scale"><span class="t3">0%</span><span class="t3">300%</span></div>
+            </div>
+          </form>
+          <section class="card6">
+            <p class="t1 card6__label">Preço de venda por peça</p>
+            <p class="h2 card6__price">R$ 30,80</p>
+            <dl class="summary">
+            <div class="summary__row"><dt class="t2">Custo unitário</dt><dd class="t1">R$ 15,40</dd></div>
+            <div class="summary__row"><dt class="t2">Lucro por peça</dt><dd class="t1">R$ 15,40</dd></div>
+            <div class="summary__row"><dt class="t2">Margem de lucro (sobre a venda)</dt><dd class="t1">50,0%</dd></div>
+            <div class="summary__row"><dt class="t2">Custo total (1 peça)</dt><dd class="t1">R$ 15,40</dd></div>
+            <div class="summary__row"><dt class="t2">Venda total (1 peça)</dt><dd class="t1">R$ 30,80</dd></div>
+            <div class="summary__row"><dt class="t2">Lucro total</dt><dd class="t1">R$ 15,40</dd></div>
+            </dl>
+          </section>
+        </aside>
+
+        <article class="card3">
+          <h3 class="h3 panel__title"><span class="ico ico--trophy" aria-hidden="true"></span>Produtos mais rentáveis</h3>
+          <ul class="rank">
+          <li class="rank__row">
+            <span class="thumb thumb--colar"></span>
+            <span class="t1">Colar Coração</span>
+            <span class="t2">Margem:</span>
+            <span class="h3 rank__val">65,2%</span>
+          </li>
+          <li class="rank__row">
+            <span class="thumb thumb--brinco"></span>
+            <span class="t1">Brinco Argola</span>
+            <span class="t2">Margem:</span>
+            <span class="h3 rank__val">62,5%</span>
+          </li>
+          <li class="rank__row">
+            <span class="thumb thumb--pulseira"></span>
+            <span class="t1">Pulseira Elos</span>
+            <span class="t2">Margem:</span>
+            <span class="h3 rank__val">60,0%</span>
+          </li>
+          </ul>
+        </article>
+
+        <article class="card4">
+          <h3 class="h3 panel__title"><span class="ico ico--arrow-down" aria-hidden="true"></span>Produtos com menor margem</h3>
+          <ul class="rank">
+          <li class="rank__row">
+            <span class="thumb thumb--anel"></span>
+            <span class="t1">Anel Ajustável</span>
+            <span class="t2">Margem:</span>
+            <span class="h3 rank__val">28,6%</span>
+          </li>
+          <li class="rank__row">
+            <span class="thumb thumb--tornozeleira"></span>
+            <span class="t1">Tornozeleira</span>
+            <span class="t2">Margem:</span>
+            <span class="h3 rank__val">30,0%</span>
+          </li>
+          <li class="rank__row">
+            <span class="thumb thumb--ponto-luz"></span>
+            <span class="t1">Colar Ponto de Luz</span>
+            <span class="t2">Margem:</span>
+            <span class="h3 rank__val">32,0%</span>
+          </li>
+          </ul>
+        </article>
+
+        <section class="section">
+          <div class="section__head">
+            <h3 class="h3 panel__title"><span class="ico ico--layers" aria-hidden="true"></span>Últimos produtos cadastrados</h3>
+            <button class="btn4" type="button"><span class="ico ico--plus" aria-hidden="true"></span>Novo Produto</button>
+          </div>
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th class="t2">Produto</th><th class="t2">Categoria</th><th class="t2 num">Custo (R$)</th><th class="t2 num">Preço de Venda (R$)</th><th class="t2 num">Lucro (R$)</th><th class="t2 num">Margem</th><th class="t2 tbl__actions">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+            <tr>
+              <td><span class="thumb thumb--colar"></span><span class="t1">Colar Coração</span></td>
+              <td><span class="t3 chip">Colares</span></td>
+              <td class="num t1">13,90</td><td class="num t1">27,80</td><td class="num t1">13,90</td>
+              <td class="num t1 tbl__margin">50,0%</td>
+              <td class="tbl__actions"><span class="ico ico--edit" aria-hidden="true"></span><span class="ico ico--trash" aria-hidden="true"></span></td>
+            </tr>
+            <tr>
+              <td><span class="thumb thumb--brinco"></span><span class="t1">Brinco Argola</span></td>
+              <td><span class="t3 chip">Brincos</span></td>
+              <td class="num t1">6,00</td><td class="num t1">15,00</td><td class="num t1">9,00</td>
+              <td class="num t1 tbl__margin">60,0%</td>
+              <td class="tbl__actions"><span class="ico ico--edit" aria-hidden="true"></span><span class="ico ico--trash" aria-hidden="true"></span></td>
+            </tr>
+            <tr>
+              <td><span class="thumb thumb--pulseira"></span><span class="t1">Pulseira Elos</span></td>
+              <td><span class="t3 chip">Pulseiras</span></td>
+              <td class="num t1">9,50</td><td class="num t1">23,75</td><td class="num t1">14,25</td>
+              <td class="num t1 tbl__margin">60,0%</td>
+              <td class="tbl__actions"><span class="ico ico--edit" aria-hidden="true"></span><span class="ico ico--trash" aria-hidden="true"></span></td>
+            </tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
     </main>
   </div>
 </body>
