@@ -9,6 +9,7 @@ import { useSettings } from '../lib/hooks';
 import { api } from '../lib/api';
 import { HeaderSlotContext } from './ui';
 import rings from '../assets/sidebar-rings.png';
+import necklace from '../assets/topbar-necklace.png';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: Home, end: true },
@@ -171,7 +172,12 @@ export default function Layout() {
               <Menu size={26} strokeWidth={1.8} />
             </button>
             <div ref={setSlot} className="min-w-0 flex-1" />
-            <div className="hidden items-center gap-4 lg:flex">
+            <div className="relative hidden items-center gap-4 lg:flex">
+              <img
+                src={necklace}
+                alt=""
+                className="pointer-events-none absolute -top-[21px] right-full mr-16 hidden w-[230px] max-w-none select-none [mask-image:radial-gradient(60%_90%_at_50%_25%,#000_55%,transparent_100%)] min-[1440px]:block"
+              />
               <AlertsBell />
               <StoreMenu />
             </div>
