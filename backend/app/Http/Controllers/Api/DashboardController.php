@@ -28,7 +28,7 @@ class DashboardController extends Controller
 
         $withMargin = $products->filter(fn ($p) => $p->real_margin !== null && ! $p->pricing_error);
         $slim = fn ($p) => [
-            'id' => $p->id, 'name' => $p->name, 'sku' => $p->sku, 'category' => $p->category?->name,
+            'id' => $p->id, 'name' => $p->name, 'sku' => $p->sku, 'category' => $p->category?->name, 'photo_url' => $p->photo_url,
             'unit_cost' => Pricing::str($p->unit_cost, 2), 'sale_price' => $p->sale_price,
             'unit_profit' => Pricing::str($p->unit_profit, 2), 'real_margin' => Pricing::str($p->real_margin, 2),
         ];
@@ -59,6 +59,7 @@ class DashboardController extends Controller
             'most_profitable' => $withMargin->sortByDesc(fn ($p) => (float) $p->unit_profit)->take(8)->map($slim)->values(),
             'cost_by_category' => $byCategory,
             'by_type' => $products->groupBy('type')->map(fn ($g, $t) => ['type' => $t, 'count' => $g->count()])->values(),
+            'latest' => $products->sortByDesc('id')->take(5)->map($slim)->values(),
             'cost_vs_price' => $products->sortByDesc(fn ($p) => (float) $p->sale_price)->take(10)->map($slim)->values(),
         ];
     }

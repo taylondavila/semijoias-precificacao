@@ -1,38 +1,51 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Cormorant Garamond", ui-serif, Georgia, serif;
-  --color-ivory: #fbf8f3;
-  --color-sand-50: #f7f1e8;
-  --color-sand-100: #efe5d5;
-  --color-sand-200: #e2d3bb;
-  --color-gold-300: #d9c08f;
-  --color-gold-400: #c9a96e;
-  --color-gold-500: #b8955a;
-  --color-gold-600: #9a7a44;
-  --color-gold-700: #7a5f33;
-  --color-ink: #2f2a24;
-  --color-muted: #7d7368;
+  --font-sans: "Noto Sans", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Source Serif 4", Georgia, ui-serif, serif;
+  --color-ivory: #f9efe9;
+  --color-cream: #fdf9f5;
+  --color-sand-50: #f7efe8;
+  --color-sand-100: #efe3da;
+  --color-sand-200: #e2d3c6;
+  --color-gold-300: #e8c48a;
+  --color-gold-400: #d9a24f;
+  --color-gold-500: #c58c45;
+  --color-gold-600: #a8732f;
+  --color-gold-700: #7f5522;
+  --color-wine-700: #5c323e;
+  --color-wine-800: #4a2731;
+  --color-wine-900: #41222b;
+  --color-ink: #2f1821;
+  --color-muted: #6e5a5c;
+  --color-good: #1d6e1f;
+  --color-bad: #b4232c;
 }
 
-html, body, #root { height: 100%; }
-body { @apply bg-ivory text-ink font-sans antialiased; }
-h1, h2, h3 { @apply font-serif; }
+body, #root { min-height: 100%; }
+html {
+  min-height: 100%;
+  background:
+    radial-gradient(60% 50% at 100% 55%, rgba(226, 200, 186, .45), transparent 70%),
+    radial-gradient(50% 40% at 55% 100%, rgba(236, 214, 196, .55), transparent 70%),
+    linear-gradient(180deg, #f9efe9 0%, #fbf5ef 60%, #f4e6db 100%);
+  background-color: #f9efe9;
+}
+body { @apply text-ink font-sans antialiased; }
 
-@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition disabled:opacity-50 cursor-pointer; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition disabled:opacity-50 cursor-pointer; }
 
 @layer components {
-  .card { @apply bg-white rounded-2xl border border-sand-100 shadow-[0_1px_2px_rgba(47,42,36,0.04)]; }
-  .input { @apply w-full rounded-xl border border-sand-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-gold-400 focus:ring-2 focus:ring-gold-300/40 disabled:bg-sand-50; }
+  .card { @apply bg-cream rounded-xl border border-white/90 shadow-[0_1px_2px_rgba(92,50,62,0.05),0_6px_18px_rgba(150,105,85,0.08)]; }
+  .input { @apply w-full rounded-md border border-sand-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-gold-400 focus:ring-2 focus:ring-gold-300/40 disabled:bg-sand-50; }
   .label { @apply block text-xs font-medium uppercase tracking-wide text-muted mb-1; }
-  .btn-primary { @apply btn bg-gold-500 text-white hover:bg-gold-600 shadow-sm; }
+  .btn-primary { @apply btn bg-gradient-to-b from-[#c9914a] to-[#bd843a] text-white hover:brightness-105 shadow-[0_1px_3px_rgba(120,70,20,0.3)]; }
   .btn-ghost { @apply btn text-ink hover:bg-sand-50; }
   .btn-outline { @apply btn border border-sand-200 bg-white hover:border-gold-400 hover:text-gold-700; }
   .btn-danger { @apply btn text-red-700 hover:bg-red-50; }
   .table { @apply w-full text-sm; }
-  .table th { @apply text-left font-medium text-xs uppercase tracking-wide text-muted px-3 py-2 border-b border-sand-100 whitespace-nowrap; }
-  .table td { @apply px-3 py-2.5 border-b border-sand-50 align-middle; }
+  .table th { @apply text-left font-semibold text-[13px] text-ink bg-sand-50 px-3 py-2 whitespace-nowrap first:rounded-l last:rounded-r; }
+  .table td { @apply px-3 py-2.5 border-b border-sand-100 align-middle; }
   .table tbody tr:hover { @apply bg-sand-50/60; }
   .num { @apply text-right tabular-nums whitespace-nowrap; }
 }

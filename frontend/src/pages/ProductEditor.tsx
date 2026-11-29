@@ -230,7 +230,7 @@ export default function ProductEditor() {
                     </div>
                   ))}
                   <div className="flex justify-between border-t border-sand-100 px-1 pt-3 font-semibold">
-                    <span>Custo total dos materiais</span><span className="font-serif text-xl tabular-nums">{formatBRL(materialCost)}</span>
+                    <span>Custo total dos materiais</span><span className="font-bold text-xl tabular-nums">{formatBRL(materialCost)}</span>
                   </div>
                   {fieldError(err, 'components') && <p className="text-xs text-red-700">{fieldError(err, 'components')}</p>}
                 </div>

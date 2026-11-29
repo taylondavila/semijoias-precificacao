@@ -46,7 +46,7 @@ export default function Products() {
                   <div className="mt-2 flex items-end justify-between">
                     <div className="text-xs text-muted">Custo {formatBRL(p.unit_cost)}<br />Estoque {formatNum(p.stock_qty, 0)}</div>
                     <div className="text-right">
-                      <div className="font-serif text-xl font-semibold text-gold-700 tabular-nums">{formatBRL(p.sale_price)}</div>
+                      <div className="font-bold text-xl font-semibold text-gold-700 tabular-nums">{formatBRL(p.sale_price)}</div>
                       <div className="flex items-center justify-end gap-1 text-xs">
                         {p.manual_price !== null && <Badge tone="gold">manual</Badge>}
                         <span className="text-muted">margem {formatPct(p.real_margin)}</span>
