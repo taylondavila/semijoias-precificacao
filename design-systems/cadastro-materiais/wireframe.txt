@@ -1,0 +1,28 @@
+background: shell aprovado — reutilizado
+
++-- nav (shell) --+ +-- nav2 (shell) ------------------------------------------------------------------+
+| [btn: [ico:gem] Materiais]  [h1: Cadastro de Materiais e Produtos]          [btn2:[ico:bell]] [btn3: Minha Loja] |
+|                 | | [t2: Cadastre materiais, componentes e produtos para utilização na precificação.] |
+|                 | +-----------------------------------------------------------------------------------+
+|                 | +-- section (breadcrumb) -----------------------------------------------------------+
+|                 | | [ico:home] > [lnk: Materiais e Produtos] > [t1: Novo Cadastro]                     |
+|                 | +-----------------------------------------------------------------------------------+
+|                 | +-- card -------------------------------------------------+ +-- rail -----------------+
+|                 | | [ico:box] [h2: Dados do Produto]                        | | [ico:calc] [h2: Cálculo por Pacote] |
+|                 | |           [t2: Preencha as informações do material ou produto.] | [t2: Divisão automática do custo por unidade.] |
+|                 | | [t1: Nome do produto *] [t1: Código SKU] | [t1: Foto do produto] | +-- card2 ----------+ |
+|                 | | [in: Argola Dourada 20 mm] [in: ARG-20-D]  | +-- media -------+ | | [ico:box] [t1: Quantidade no pacote] |
+|                 | | [t1: Categoria *]    [t1: Tipo de cálculo *] | | [img: argolas] | | | [in: 5] [t3: peças] |
+|                 | | [in: [ico:tag] Brincos] [in: [ico:calc] Por Pacote] | [btn5: x]  | | +-------------------+ |
+|                 | | [t1: Unidade de medida *] [t1: Quantidade adquirida *] [t1: Custo de compra (pacote) *] | +-- card2 --+ |
+|                 | | [in: [ico:layers] Peça (un)] [in: [ico:box] 5] [in: [ico:coins] R$ 9,00] +--------+ | [ico:coins] [t1: Custo do pacote] [in: R$ 9,00] |
+|                 | | [t1: Fornecedor]                           | [btn3: [ico:upload] Alterar foto] +-----------+ |
+|                 | | [in: [ico:store] Atacadão das Semijoias]   | [t3: JPG, PNG ou WEBP (até 5 MB)] +-- card3 ---+ |
+|                 | | [t1: Descrição] [t2: (opcional)]                          | | [ico:tag] [t1: Custo por unidade] [h2: R$ 1,80] [t3: R$ 9,00 ÷ 5 = R$ 1,80] |
+|                 | | [in: Pacote com 5 argolas douradas, tamanho 20 mm...] [t3: 72/500] | +----------------+ |
+|                 | |                                                          | | +-- card4 -------+ |
+|                 | |                                                          | | | [ico:info] [h3: Como funciona?] [t2: O custo do pacote é dividido...] | |
+|                 | +----------------------------------------------------------+ +-------------------------+
+|                 |                  [btn3: [ico:x] Cancelar]  [btn: [ico:save] Salvar produto]
+| [img: alianças] |
++-----------------+

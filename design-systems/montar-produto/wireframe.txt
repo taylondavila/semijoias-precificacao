@@ -1,0 +1,29 @@
+background: shell aprovado (sidebar vinho + topo creme com colar) — reutilizado
+
++-- nav (shell) --+ +-- nav2 (shell) -----------------------------------------------------------------------+
+| ...             | | [ico:menu] [h1: Montar produto]                         [btn2:[ico:bell]] [btn3: Minha Loja] |
+| [btn: [ico:tools] Montagem de Peças]                                                                   |
+|                 | |            [t2: Monte sua semijoia, adicione os materiais e calcule o custo e o preço de venda] |
+|                 | +----------------------------------------------------------------------------------------+
+|                 | +-------------------------------------------------------------+ +---------------------------+
+|                 | | card                                                        | | rail                      |
+|                 | | +-------------+  [t1: Nome do produto *]                    | | [ico:target] [h2: Precificação] |
+|                 | | | media       |  [in: Colar Dourado com Pingente]           | | [t1: Margem de lucro] [ico:help] [in: 100%] |
+|                 | | | [img: colar no busto] [t1: Categoria]  [t1: SKU (opcional)] | | [chart: slider 0..300%]   |
+|                 | | | [btn5:[ico:edit]] [in: [ico:tag] Colares]  [in: [ico:barcode] COL-001] | [t3: 0%]   [t3: 300%] |
+|                 | | +-------------+  [t1: Descrição (opcional)]                 | | +-- card3 -------------+ |
+|                 | |                  [in: Colar dourado com pingente...]        | | | [ico:tag] [h3: Preço de venda] |
+|                 | +-------------------------------------------------------------+ | | [h2: R$ 27,80]       | |
+|                 | +-------------------------------------------------------------+ | +----------------------+ |
+|                 | | card2                                                       | | +-- card4 -------------+ |
+|                 | | [ico:layers] [h2: Componentes do produto] [t2: (composição da peça)] | [ico:coins] [t1: Custo da peça] [t1: R$ 13,90] |
+|                 | | [t2: #] [t2: Componente / Material] [t2: Quantidade / Medida] [t2: Custo por item] [t2: Custo total] | [ico:trend] [t1: Lucro por peça] [t1: R$ 13,90] |
+|                 | | [t1: 1] [img: corrente] [t1: Corrente] [t1: 45 cm] [t1: R$ 8,10] [h3: R$ 8,10] [ico:edit] [ico:trash] | [ico:percent] [t1: Margem de lucro] [t1: 100%] |
+|                 | | [t1: 2] [img: pingente] [t1: Pingente] [t1: 1 unidade] [t1: R$ 2,50] [h3: R$ 2,50] [ico:edit] [ico:trash] | [ico:bars] [t1: Markup (sobre o custo)] [t1: 100%] |
+|                 | | [t1: 3] [img: fecho] [t1: Fecho] [t1: 1 unidade] [t1: R$ 1,80] [h3: R$ 1,80] [ico:edit] [ico:trash] +----------------------+ |
+|                 | | [t1: 4] [img: embalagem] [t1: Embalagem] [t1: 1 unidade] [t1: R$ 1,50] [h3: R$ 1,50] [ico:edit] [ico:trash] |  |
+|                 | | [btn3: [ico:plus] Adicionar componente]   +-- card5 ----------------------+ | [btn: [ico:check] Salvar produto] |
+|                 | |                                           | [ico:coins] [t1: Custo total:] [h2: R$ 13,90] |       |
+|                 | |                                           +-------------------------------+ |                     |
+| [img: alianças] | +-------------------------------------------------------------+ +---------------------------+
++-----------------+
