@@ -14,8 +14,8 @@ img { display: block; max-width: 100%; }
   --cream-200: #f4e6db;
   --cream-300: #eddfd7;
 
-  --ink: #2a1a20;
-  --ink-2: #4a383c;
+  --ink: #2f1821;
+  --ink-2: #4a3138;
   --ink-3: #6e5a5c;
   --gold: #c58c45;
   --gold-2: #d79830;
@@ -79,8 +79,8 @@ body {
   top: 0;
   left: calc(1060px - var(--sidebar-w));
   width: 230px;
-  -webkit-mask-image: radial-gradient(75% 95% at 50% 30%, #000 60%, transparent 100%);
-          mask-image: radial-gradient(75% 95% at 50% 30%, #000 60%, transparent 100%);
+  -webkit-mask-image: radial-gradient(60% 90% at 50% 25%, #000 55%, transparent 100%);
+          mask-image: radial-gradient(60% 90% at 50% 25%, #000 55%, transparent 100%);
 }
 
 /* ---------- type tags ---------- */
@@ -126,9 +126,9 @@ button, input { font: inherit; color: inherit; }
 .main > *:not(.main__art) { position: relative; }
 
 .nav2 { display: flex; align-items: center; height: 82px; padding-top: 4px; }
-.nav2__menu { background: none; border: 0; padding: 0; margin: 0 16px 0 9px; cursor: pointer; }
+.nav2__menu { background: none; border: 0; padding: 0; margin: 0 18px 0 12px; cursor: pointer; }
 .nav2__menu .ico { width: 26px; height: 26px; }
-.nav2__title { flex: 1; margin-top: -8px; }
+.nav2__title { flex: 1; margin-top: -4px; padding-left: 4px; }
 .nav2__sub { font-size: 19px; color: var(--ink-2); margin-top: 3px; }
 .btn2, .btn3 {
   height: 48px; border: 1px solid rgba(255, 255, 255, .9); cursor: pointer;
@@ -138,7 +138,7 @@ button, input { font: inherit; color: inherit; }
   margin-top: -16px;
 }
 .btn2 { width: 72px; margin-right: 16px; display: grid; place-items: center; }
-.btn3 { width: 208px; display: flex; align-items: center; gap: 14px; padding: 0 16px 0 18px; font-size: 16px; font-weight: 500; }
+.btn3 { width: 208px; display: flex; align-items: center; gap: 14px; padding: 0 16px 0 18px; font-size: 16px; font-weight: 600; }
 .btn3 span { flex: 1; text-align: left; white-space: nowrap; }
 .btn3 .ico--store { width: 32px; height: 32px; }
 .btn3 .ico--chevron { width: 16px; height: 16px; }
@@ -361,11 +361,11 @@ td.tbl__actions .ico { width: 20px; height: 20px; margin: 0 10px; vertical-align
 .brand .ico { color: #f0c862; stroke-width: 1.3; }
 .nav__list .ico { color: #f4d6b2; width: 22px; height: 22px; }
 .nav__list .btn .ico { color: #fff; }
-.nav2__menu .ico { color: var(--ink); stroke-width: 1.8; }
-.btn2 .ico { color: var(--ink); width: 26px; height: 26px; }
+.nav2__menu .ico { color: #8a5a28; stroke-width: 1.8; }
+.btn2 .ico { color: #9a6424; width: 26px; height: 26px; }
 .btn3 .ico--store {
   color: #fff; stroke-width: 1.7; padding: 6px; border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #c8743e, #a3532a);
+  background: radial-gradient(circle at 35% 30%, #c98a3a, #a8661f);
 }
 .btn3 .ico--chevron { color: var(--ink); stroke-width: 2; }
 .card > .ico { stroke-width: 1.5; color: #c78a3f; }
