@@ -4,16 +4,17 @@ namespace App\Services\Store;
 
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\Finance\OrderRevenue;
 use App\Services\StockService;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Mudança de status feita pelo painel. Pagamento aprovado baixa o estoque e
- * soma às vendas; cancelar ou voltar para pendente devolve o que foi baixado.
+ * soma às vendas (e ao financeiro); cancelar ou voltar para pendente devolve o que foi baixado.
  */
 class OrderStatus
 {
-    public function __construct(private StockService $stock, private StoreMail $mail) {}
+    public function __construct(private StockService $stock, private StoreMail $mail, private OrderRevenue $revenue) {}
 
     public function change(Order $order, string $status, ?string $tracking = null, ?string $notes = null): Order
     {
@@ -66,6 +67,7 @@ class OrderStatus
                 $order->admin_notes = $notes ?: null;
             }
             $order->save();
+            $this->revenue->sync($order);
 
             return $order->load('items');
         });

@@ -4,20 +4,20 @@ import { Plus, AlertTriangle, ArrowDownCircle, ArrowUpCircle } from 'lucide-reac
 import { api, qs } from '../lib/api';
 import { MOVEMENT_TYPES, type Material, type Paginated, type Product, type StockMovement } from '../lib/types';
 import { formatBRL, formatNum } from '../lib/pricing';
-import { Badge, Card, Empty, ErrorBox, Field, Input, Modal, NumInput, PageHeader, Select, Spinner } from '../components/ui';
+import { Badge, Card, Empty, ErrorBox, Field, Input, Modal, NumInput, PageHeader, Select, Spinner, Toggle } from '../components/ui';
 import { Thumb } from '../components/kit';
 
 type Overview = { materials: Material[]; products: Product[] };
 
 function MovementModal({ data, onClose, preset }: { data: Overview; onClose: () => void; preset?: { item_type: string; item_id: string } }) {
   const qc = useQueryClient();
-  const [f, setF] = useState({ item_type: preset?.item_type ?? 'material', item_id: preset?.item_id ?? '', type: 'entrada', quantity: '', unit_cost: '', notes: '' });
+  const [f, setF] = useState({ item_type: preset?.item_type ?? 'material', item_id: preset?.item_id ?? '', type: 'entrada', quantity: '', unit_cost: '', notes: '', add_expense: false });
   const items = f.item_type === 'material' ? data.materials : data.products;
   const item = items.find((i) => String(i.id) === f.item_id) as (Material & Product) | undefined;
   const unit = f.item_type === 'material' ? item?.consumption_unit ?? '' : 'un';
   const save = useMutation({
     mutationFn: () => api.post('/stock/movements', { ...f, unit_cost: f.unit_cost || null }),
-    onSuccess: () => { ['stock', 'movements', 'materials', 'products', 'dashboard'].forEach((k) => qc.invalidateQueries({ queryKey: [k] })); onClose(); },
+    onSuccess: () => { ['stock', 'movements', 'materials', 'products', 'dashboard', 'finance-summary', 'finance-entries'].forEach((k) => qc.invalidateQueries({ queryKey: [k] })); onClose(); },
   });
   return (
     <Modal open onClose={onClose} title="Movimentar estoque">
@@ -47,6 +47,11 @@ function MovementModal({ data, onClose, preset }: { data: Overview; onClose: () 
             <Field label={`Custo por ${unit || 'unidade'}`} hint="Atualiza o custo médio de compra">
               <NumInput prefix="R$" value={f.unit_cost} onChange={(v) => setF({ ...f, unit_cost: v })} placeholder={item ? String(Number(item.unit_cost).toFixed(4)).replace('.', ',') : ''} />
             </Field>
+          )}
+          {f.type === 'entrada' && f.item_type === 'material' && (
+            <div className="sm:col-span-2">
+              <Toggle checked={f.add_expense} onChange={(v) => setF({ ...f, add_expense: v })} label="Lançar esta compra como despesa paga no Financeiro" />
+            </div>
           )}
           <Field label="Observação" className="sm:col-span-2"><Input value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
         </div>

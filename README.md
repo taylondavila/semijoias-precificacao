@@ -71,4 +71,4 @@ Testes: `cd backend && php artisan test` (usa o banco `semijoias_test`) e `cd fr
 
 Login: `POST /api/login` com `email`, `password`, `device_name` → devolve `token`. Envie `Authorization: Bearer TOKEN` nas demais rotas.
 
-Principais rotas: `/api/materials`, `/api/products` (com `components` e `expense_ids`), `/api/pricing/calculate`, `/api/stock`, `/api/stock/movements`, `/api/productions`, `/api/price-table` (+ `/export` e `/bulk-update`), `/api/dashboard`, `/api/reports/{custo|preco|lucro|materiais|estoque|rentaveis|margem_baixa|historico}`, `/api/settings`, `/api/categories`, `/api/units`, `/api/suppliers`, `/api/expenses`.
+Principais rotas: `/api/materials`, `/api/products` (com `components` e `expense_ids`), `/api/pricing/calculate`, `/api/stock`, `/api/stock/movements`, `/api/productions`, `/api/price-table` (+ `/export` e `/bulk-update`), `/api/dashboard`, `/api/reports/{custo|preco|lucro|materiais|estoque|rentaveis|margem_baixa|historico}`, `/api/finance/{summary|entries|categories}`, `/api/settings`, `/api/categories`, `/api/units`, `/api/suppliers`, `/api/expenses`.

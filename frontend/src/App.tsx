@@ -15,6 +15,7 @@ import Reports from './pages/Reports';
 import SettingsPage from './pages/Settings';
 import Orders from './pages/Orders';
 import Customers from './pages/Customers';
+import Finance from './pages/Finance';
 
 export default function App() {
   return <Admin />;
@@ -39,6 +40,7 @@ function Admin() {
         <Route path="precos" element={<PriceTable />} />
         <Route path="pedidos" element={<Orders />} />
         <Route path="clientes" element={<Customers />} />
+        <Route path="financeiro" element={<Finance />} />
         <Route path="relatorios" element={<Reports />} />
         <Route path="configuracoes" element={<SettingsPage />} />
         <Route path="*" element={<Dashboard />} />
