@@ -5,7 +5,8 @@ import type { User } from './types';
 interface AuthCtx {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, remember?: boolean) => Promise<void>;
+  resetPassword: (email: string, token: string, password: string, password_confirmation: string) => Promise<void>;
   register: (name: string, email: string, password: string, password_confirmation: string) => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -25,8 +26,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const handle = (r: { token: string; user: User }) => {
-    tokenStore.set(r.token);
+  const handle = (r: { token: string; user: User }, remember = true) => {
+    tokenStore.set(r.token, remember);
     setUser(r.user);
   };
 
@@ -35,7 +36,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         loading,
-        login: async (email, password) => handle(await api.post('/login', { email, password, device_name: 'web' })),
+        login: async (email, password, remember = true) => handle(await api.post('/login', { email, password, device_name: 'web' }), remember),
+        resetPassword: async (email, token, password, password_confirmation) =>
+          handle(await api.post('/reset', { email, token, password, password_confirmation })),
         register: async (name, email, password, password_confirmation) =>
           handle(await api.post('/register', { name, email, password, password_confirmation, device_name: 'web' })),
         logout: async () => {
