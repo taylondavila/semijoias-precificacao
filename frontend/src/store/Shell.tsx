@@ -1,3 +1,4 @@
+import { useCustomer } from './account';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Icon } from './Icon';
@@ -150,6 +151,7 @@ function AllCategories({ cfg }: { cfg?: StoreConfig }) {
 
 function Header({ cfg }: { cfg?: StoreConfig }) {
   const { count, favorites } = useCart();
+  const { customer } = useCustomer();
   const [drawer, setDrawer] = useState(false);
   const loc = useLocation();
   useEffect(() => {
@@ -176,8 +178,7 @@ function Header({ cfg }: { cfg?: StoreConfig }) {
             <Link to="/loja/conta" className="lj-acao lj-acao--conta">
               <Icon name="user" className="lj-acao__ico" />
               <span className="lj-acao__txt">
-                <strong>Entrar</strong>
-                <span>ou Cadastrar</span>
+                {customer ? (<><strong>Olá, {customer.name.trim().split(/\s+/)[0]}</strong><span>Minha conta</span></>) : (<><strong>Entrar</strong><span>ou Cadastrar</span></>)}
               </span>
             </Link>
             <Link to="/loja/favoritos" className="lj-acao lj-acao--col" aria-label={`Favoritos (${favorites.length})`}>
@@ -218,7 +219,7 @@ function Header({ cfg }: { cfg?: StoreConfig }) {
             <Link to="/loja/produtos" className="lj-gaveta__todos">Todos os produtos</Link>
             <CategoryMenu cfg={cfg} onNavigate={() => setDrawer(false)} />
             <div className="lj-gaveta__rodape">
-              <Link to="/loja/conta">Entrar ou cadastrar</Link>
+              <Link to="/loja/conta">{customer ? 'Minha conta' : 'Entrar ou cadastrar'}</Link>
               <Link to="/loja/favoritos">Favoritos</Link>
               <Link to="/loja/contato">Contato</Link>
             </div>
@@ -230,6 +231,7 @@ function Header({ cfg }: { cfg?: StoreConfig }) {
 }
 
 function Footer({ cfg }: { cfg?: StoreConfig }) {
+  const { customer } = useCustomer();
   const wa = whatsappLink(cfg?.whatsapp, cfg?.whatsapp_message ?? '');
   return (
     <footer className="lj-rodape">
@@ -247,7 +249,7 @@ function Footer({ cfg }: { cfg?: StoreConfig }) {
         </div>
         <div>
           <h3>Minha conta</h3>
-          <Link to="/loja/conta">Entrar ou cadastrar</Link>
+          <Link to="/loja/conta">{customer ? 'Meus pedidos' : 'Entrar ou cadastrar'}</Link>
           <Link to="/loja/favoritos">Favoritos</Link>
           <Link to="/loja/carrinho">Carrinho</Link>
           <Link to="/loja/rastreio">Rastrear pedido</Link>

@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
+use App\Models\Customer;
 use App\Models\Order;
 use App\Services\Payments\OrderPayments;
 use App\Services\Store\Checkout;
+use App\Services\Store\OrderPresenter;
 use App\Services\StoreContext;
 use App\Support\Cpf;
 use Illuminate\Http\Request;
@@ -15,7 +17,7 @@ use Throwable;
 /** Carrinho, checkout e consulta de pedido (público). */
 class CheckoutController extends Controller
 {
-    public function __construct(private Checkout $checkout, private StoreContext $store, private OrderPayments $payments) {}
+    public function __construct(private Checkout $checkout, private StoreContext $store, private OrderPayments $payments, private OrderPresenter $presenter) {}
 
     private function cartRules(): array
     {
@@ -67,7 +69,11 @@ class CheckoutController extends Controller
             'state.in' => 'UF inválida.',
         ]);
 
-        $order = $this->checkout->place($data, $request->ip());
+        $customer = $request->attributes->get('customer');
+        $order = $this->checkout->place($data, $request->ip(), $customer);
+        if ($customer) {
+            $this->rememberCheckoutData($customer, $data);
+        }
         $order = $this->payments->start($order)->load('items');
 
         return response()->json(['number' => $order->number, 'token' => $order->access_token, 'order' => $this->present($order)], 201);
@@ -125,42 +131,27 @@ class CheckoutController extends Controller
         return Order::withoutGlobalScopes()->with('items')->where('user_id', $ownerId)->where('number', $number)->firstOrFail();
     }
 
-    /** Dados do pedido para a cliente (sem IP, CPF completo ou observações internas). */
+    /** Guarda CPF/telefone e o endereço usado, para a próxima compra vir preenchida. */
+    private function rememberCheckoutData(Customer $customer, array $data): void
+    {
+        $customer->forceFill([
+            'cpf' => $customer->cpf ?: preg_replace('/\D/', '', $data['cpf']),
+            'phone' => $customer->phone ?: preg_replace('/\D/', '', $data['phone']),
+        ])->save();
+        $cep = preg_replace('/\D/', '', $data['cep']);
+        $exists = $customer->addresses()->get()->contains(fn ($a) => preg_replace('/\D/', '', $a->cep) === $cep
+            && mb_strtolower(trim($a->street)) === mb_strtolower(trim($data['street'])) && trim($a->number) === trim($data['number']));
+        if (! $exists && $customer->addresses()->count() < 10) {
+            $customer->addresses()->create([
+                'cep' => substr($cep, 0, 5).'-'.substr($cep, 5), 'street' => $data['street'], 'number' => $data['number'],
+                'complement' => $data['complement'] ?? null, 'district' => $data['district'], 'city' => $data['city'],
+                'state' => mb_strtoupper($data['state']), 'is_default' => $customer->addresses()->doesntExist(),
+            ]);
+        }
+    }
+
     private function present(Order $o): array
     {
-        $cfg = $this->store->config();
-
-        return [
-            'number' => $o->number,
-            'status' => $o->status,
-            'status_label' => $o->status_label,
-            'created_at' => $o->created_at?->toIso8601String(),
-            'expires_at' => $o->status === 'aguardando_pagamento' ? $o->expires_at?->toIso8601String() : null,
-            'customer' => ['name' => $o->customer_name, 'email' => $o->customer_email, 'cpf' => '***.***.***-'.substr($o->customer_cpf, -2)],
-            'address' => [
-                'cep' => $o->cep, 'street' => $o->street, 'number' => $o->address_number, 'complement' => $o->complement,
-                'district' => $o->district, 'city' => $o->city, 'state' => $o->state,
-            ],
-            'items' => $o->items->map(fn ($i) => [
-                'name' => $i->name, 'sku' => $i->sku, 'image' => $i->image, 'quantity' => $i->quantity,
-                'unit_price' => $i->unit_price, 'total' => $i->total, 'preorder' => $i->preorder,
-            ])->all(),
-            'subtotal' => $o->subtotal, 'discount' => $o->discount, 'coupon_code' => $o->coupon_code,
-            'shipping_method' => $o->shipping_method, 'shipping_days' => $o->shipping_days, 'shipping_price' => $o->shipping_price,
-            'gift_wrap' => $o->gift_wrap, 'gift_wrap_price' => $o->gift_wrap_price,
-            'payment_method' => $o->payment_method, 'payment_label' => $o->payment_label,
-            'payment_discount' => $o->payment_discount, 'installments' => $o->installments, 'total' => $o->total,
-            'tracking_code' => $o->tracking_code,
-            'payment_instructions' => $o->status === 'aguardando_pagamento' && $o->payment_provider !== 'mercadopago' ? $cfg['payment_instructions'] : null,
-            'payment' => $o->payment_provider ? [
-                'provider' => $o->payment_provider,
-                'status' => $o->payment_status,
-                'approved' => in_array($o->status, Order::PAID, true),
-                ...($o->status === 'aguardando_pagamento' ? array_intersect_key($o->payment_data ?? [], array_flip([
-                    'pix_qr_code', 'pix_qr_code_base64', 'ticket_url', 'boleto_url', 'boleto_line', 'checkout_url', 'expires_at', 'error',
-                ])) : []),
-                'rejected' => in_array($o->payment_status, ['rejected', 'cancelled'], true) && $o->status === 'aguardando_pagamento',
-            ] : null,
-        ];
+        return $this->presenter->present($o);
     }
 }

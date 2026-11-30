@@ -1,0 +1,115 @@
+/* Conta da cliente: entrar/cadastrar, Minha Conta e atalhos no checkout. */
+
+/* Entrar / criar conta */
+.lj-conta-auth__grade { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 980px; margin: 18px auto 0; }
+.lj-conta-card { background: #fff; border: 1px solid var(--linha); border-radius: 12px; padding: 28px; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 16px; }
+.lj-conta-card h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-family: var(--serif); font-size: 30px; color: #3e0f1c; }
+.lj-conta-card h2 .lj-icon { width: 24px; height: 24px; color: var(--ouro-icone); }
+.lj-conta-card form .lj-btn-vinho, .lj-conta-card form .lj-btn-ouro { min-height: 48px; justify-content: center; font-size: 16px; }
+.lj-conta-auth__nota { font-size: 13px; color: var(--texto-2); margin: 0; }
+.lj-conta-auth__nota a { text-decoration: underline; }
+.lj-conta-auth__vantagens { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; color: var(--texto-2); }
+.lj-conta-auth__vantagens li { display: flex; gap: 8px; align-items: flex-start; }
+.lj-conta-auth__vantagens .lj-icon { width: 16px; height: 16px; color: var(--verde); flex: none; margin-top: 2px; }
+.lj-conta-auth__troca { display: none; background: none; border: 0; color: var(--vinho-700); font-weight: 700; text-decoration: underline; cursor: pointer; padding: 4px; }
+
+.lj-senha { position: relative; display: block; }
+.lj-senha input { padding-right: 76px !important; }
+.lj-senha button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: 0; font-size: 13px; font-weight: 700; color: var(--vinho-700); cursor: pointer; padding: 6px 8px; }
+
+/* Área logada */
+.lj-conta { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 18px; }
+.lj-conta__menu { background: #fff; border: 1px solid var(--linha); border-radius: 12px; padding: 18px; position: sticky; top: 16px; }
+.lj-conta__ola { display: flex; gap: 12px; align-items: center; padding-bottom: 16px; margin-bottom: 8px; border-bottom: 1px solid var(--linha); }
+.lj-conta__ola > span:last-child { display: flex; flex-direction: column; min-width: 0; font-size: 15px; }
+.lj-conta__ola small { color: var(--texto-2); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lj-conta__avatar { width: 46px; height: 46px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--vinho-grad); color: var(--ouro-300); font-family: var(--serif); font-size: 24px; font-weight: 700; }
+.lj-conta__menu nav { display: flex; flex-direction: column; }
+.lj-conta__menu nav a, .lj-conta__menu nav button { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 8px; font-size: 15px; font-weight: 600; color: var(--texto); background: none; border: 0; text-align: left; cursor: pointer; }
+.lj-conta__menu nav a:hover, .lj-conta__menu nav button:hover { background: var(--creme-100); }
+.lj-conta__menu nav a.is-on { background: #f8ecd6; color: var(--vinho-800); }
+.lj-conta__menu nav .lj-icon { width: 18px; height: 18px; color: var(--ouro-icone); flex: none; }
+.lj-conta__corpo { background: #fff; border: 1px solid var(--linha); border-radius: 12px; padding: 26px 28px; min-width: 0; }
+.lj-conta__titulo { font-family: var(--serif); font-size: 32px; color: #3e0f1c; margin: 0 0 18px; }
+.lj-conta__nota { font-size: 14px; color: var(--texto-2); }
+.lj-conta__voltar { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--vinho-700); margin-bottom: 14px; }
+.lj-conta__voltar .lj-icon { width: 14px; height: 14px; }
+.lj-conta__corpo .lj-rastreio__pedido { margin-top: 14px; }
+.lj-conta__corpo .lj-pix, .lj-conta__corpo .lj-pago, .lj-conta__corpo .lj-sucesso__pagar { max-width: 520px; margin: 0 auto; }
+.lj-conta__novo { margin-top: 14px; min-height: 44px; }
+
+.lj-conta-vazio { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 30px 0; text-align: center; color: var(--texto-2); }
+.lj-conta-vazio > .lj-icon { width: 42px; height: 42px; color: var(--ouro-icone); }
+
+.lj-conta-pedidos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.lj-conta-pedidos a { display: grid; grid-template-columns: auto 1fr auto 16px; gap: 16px; align-items: center; padding: 14px 16px; border: 1px solid var(--linha); border-radius: 10px; transition: border-color .15s, box-shadow .15s; }
+.lj-conta-pedidos a:hover { border-color: var(--ouro-400); box-shadow: 0 4px 14px rgba(80, 30, 30, .07); }
+.lj-conta-pedidos__fotos { display: flex; }
+.lj-conta-pedidos__fotos img, .lj-conta-pedidos__fotos .lj-ck-resumo__sem { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; border: 2px solid #fff; background: var(--creme-200); }
+.lj-conta-pedidos__fotos img + img { margin-left: -18px; }
+.lj-conta-pedidos__info { display: flex; flex-direction: column; min-width: 0; }
+.lj-conta-pedidos__info strong { font-size: 17px; }
+.lj-conta-pedidos__info small { color: var(--texto-2); font-size: 13px; }
+.lj-conta-pedidos__nomes { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lj-conta-pedidos__fim { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.lj-conta-pedidos__fim b { font-size: 17px; }
+.lj-conta-pedidos__seta { width: 14px; height: 14px; color: var(--texto-2); }
+
+.lj-conta-form { max-width: 640px; }
+.lj-conta-form--estreito { max-width: 400px; }
+.lj-conta-form__acoes { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 4px; }
+.lj-conta-form__acoes button { min-height: 44px; }
+.lj-conta-form__acoes .lj-verde { display: inline-flex; gap: 6px; align-items: center; font-weight: 700; }
+.lj-conta-form__acoes .lj-icon { width: 16px; height: 16px; }
+
+.lj-conta-enderecos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.lj-conta-enderecos li { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid var(--linha); border-radius: 10px; position: relative; }
+.lj-conta-enderecos li.is-padrao { border-color: var(--ouro-500); background: #fffaf2; }
+.lj-conta-enderecos li > .lj-icon { width: 20px; height: 20px; color: var(--ouro-icone); }
+.lj-conta-enderecos li > span:first-of-type { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.lj-conta-enderecos strong { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.lj-conta-enderecos em { font-style: normal; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 20px; background: #f6e7c4; color: #7a5310; }
+.lj-conta-enderecos small { color: var(--texto-2); }
+.lj-conta-enderecos__acoes { display: flex; gap: 14px; flex-wrap: wrap; margin-top: auto; }
+.lj-conta-enderecos__acoes button { background: none; border: 0; padding: 0; font-size: 14px; font-weight: 700; color: var(--vinho-700); text-decoration: underline; cursor: pointer; }
+
+.lj-conta-excluir { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--linha); font-size: 14px; color: var(--texto-2); }
+.lj-conta-excluir summary { cursor: pointer; font-weight: 700; color: #8a2a2a; }
+.lj-btn-perigo { border-color: #b4232c !important; color: #8a2a2a !important; min-height: 44px; }
+
+/* Checkout e página do pedido */
+.lj-ck-conta { font-size: 14px; padding: 10px 14px; border-radius: 8px; background: var(--creme-100); margin: 0 0 12px; }
+.lj-ck-conta a, .lj-ck-conta button { font-weight: 700; color: var(--vinho-700); text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; font-size: inherit; }
+.lj-ck-salvos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.lj-ck-salvos button { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 12px; border: 1px solid #cdbdb6; border-radius: 8px; background: #fff; cursor: pointer; }
+.lj-ck-salvos button.is-on { border-color: var(--ouro-500); box-shadow: 0 0 0 2px rgba(212, 162, 76, .35); background: #fffaf2; }
+.lj-ck-salvos .lj-icon { width: 18px; height: 18px; color: var(--ouro-icone); flex: none; margin-top: 2px; }
+.lj-ck-salvos span { display: flex; flex-direction: column; font-size: 14px; min-width: 0; }
+.lj-ck-salvos small { color: var(--texto-2); }
+.lj-criar-conta { width: 100%; display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px dashed var(--ouro-500); border-radius: 10px; background: #fffaf2; text-align: left; }
+.lj-criar-conta small { color: var(--texto-2); }
+.lj-criar-conta > div { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 6px; }
+.lj-criar-conta input { height: 42px; padding: 0 12px; border: 1px solid #cdbdb6; border-radius: 6px; font-size: 15px; min-width: 0; }
+.lj-criar-conta button { min-height: 42px; }
+
+@media (max-width: 900px) {
+  .lj-conta { grid-template-columns: minmax(0, 1fr); }
+  .lj-conta__menu { position: static; padding: 12px; min-width: 0; }
+  .lj-conta__menu nav { flex-direction: row; overflow-x: auto; gap: 4px; scrollbar-width: none; }
+  .lj-conta__menu nav a, .lj-conta__menu nav button { white-space: nowrap; padding: 9px 12px; font-size: 14px; }
+  .lj-conta__ola { padding-bottom: 10px; }
+}
+@media (max-width: 760px) {
+  .lj-conta-auth__grade { grid-template-columns: 1fr; }
+  .lj-conta-card { display: none; padding: 22px 18px; }
+  .lj-conta-card.is-on { display: flex; }
+  .lj-conta-auth__troca { display: block; }
+}
+@media (max-width: 640px) {
+  .lj-conta__corpo { padding: 18px 14px; }
+  .lj-conta__titulo { font-size: 26px; }
+  .lj-conta-pedidos a { grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; }
+  .lj-conta-pedidos__fim { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; }
+  .lj-conta-pedidos__seta { display: none; }
+  .lj-criar-conta > div { grid-template-columns: 1fr; }
+}

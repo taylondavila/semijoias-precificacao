@@ -19,12 +19,36 @@ export class ApiError extends Error {
   }
 }
 
+/** Token da cliente da loja (separado do login do painel). */
+const CUSTOMER_KEY = 'lj_cliente_token';
+export const customerTokenStore = {
+  get: () => {
+    try {
+      return localStorage.getItem(CUSTOMER_KEY);
+    } catch {
+      return null;
+    }
+  },
+  set: (t: string | null) => {
+    try {
+      if (t) localStorage.setItem(CUSTOMER_KEY, t);
+      else localStorage.removeItem(CUSTOMER_KEY);
+    } catch {
+      /* navegador sem armazenamento */
+    }
+  },
+};
+
 let onUnauthorized: () => void = () => {};
+let onCustomerUnauthorized: () => void = () => {};
+export const setCustomerUnauthorizedHandler = (fn: () => void) => (onCustomerUnauthorized = fn);
 export const setUnauthorizedHandler = (fn: () => void) => (onUnauthorized = fn);
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
-  const token = tokenStore.get();
+  // Rotas da loja usam só o token da cliente; o token do painel nunca vai para elas.
+  const isStore = path.startsWith('/store/');
+  const token = isStore ? customerTokenStore.get() : tokenStore.get();
   if (token) headers.Authorization = `Bearer ${token}`;
   let payload: BodyInit | undefined;
   if (body instanceof FormData) payload = body;
@@ -36,7 +60,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401) onUnauthorized();
+    if (res.status === 401) (isStore ? onCustomerUnauthorized : onUnauthorized)();
     throw new ApiError(res.status, data.message ?? 'Erro inesperado. Tente novamente.', data.errors ?? {});
   }
   return data as T;

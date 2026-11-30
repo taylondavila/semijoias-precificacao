@@ -3,6 +3,7 @@
 namespace App\Services\Store;
 
 use App\Models\Coupon;
+use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Services\StoreContext;
@@ -204,12 +205,12 @@ class Checkout
      * Cria o pedido aguardando pagamento e reserva o estoque. Os produtos ficam
      * travados durante a transação para não vender a mesma peça duas vezes.
      */
-    public function place(array $data, ?string $ip = null): Order
+    public function place(array $data, ?string $ip = null, ?Customer $customer = null): Order
     {
         $ownerId = $this->store->ownerId();
         $cfg = $this->store->config();
 
-        return DB::transaction(function () use ($data, $ip, $ownerId, $cfg) {
+        return DB::transaction(function () use ($data, $ip, $ownerId, $cfg, $customer) {
             $ids = collect($data['items'])->pluck('id')->map(fn ($i) => (int) $i)->unique()->sort()->values();
             Product::withoutGlobalScopes()->where('user_id', $ownerId)->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get(['id']);
             if (filled($data['coupon'] ?? null)) {
@@ -240,6 +241,7 @@ class Checkout
             $installments = $q['payment']['method'] === 'cartao' ? max(1, min((int) ($data['installments'] ?? 1), $q['payment']['max_installments'])) : 1;
             $order = Order::create([
                 'user_id' => $ownerId,
+                'customer_id' => $customer?->id,
                 'number' => 'TMP-'.Str::random(20),
                 'access_token' => Str::random(48),
                 'status' => 'aguardando_pagamento',

@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Atrás do proxy HTTPS do Easypanel (Traefik)
         $middleware->trustProxies(at: '*');
+        $middleware->alias(['customer' => \App\Http\Middleware\AuthenticateCustomer::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

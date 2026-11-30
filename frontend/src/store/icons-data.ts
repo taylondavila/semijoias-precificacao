@@ -53,6 +53,7 @@ export const ICONS = {
   "file": { vb: "0 0 24 24", sw: 1.7, body: `<path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5M8 12.5h8M8 16h8M8 9h3"/>` },
   "box": { vb: "0 0 24 24", sw: 1.7, body: `<path d="M21 7.5l-9-5-9 5v9l9 5 9-5z"/><path d="M3 7.5l9 5 9-5M12 12.5v9M7.5 5l9 5"/>` },
   "edit": { vb: "0 0 24 24", sw: 1.8, body: `<path d="M14 4h-8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M17.5 2.5a2.1 2.1 0 0 1 3 3L12 14l-4 1 1-4z"/>` },
+  "logout": { vb: "0 0 24 24", sw: 1.8, body: "<path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/><path d=\"M16 17l5-5-5-5M21 12H9\"/>" },
   "check-circle": { vb: "0 0 24 24", sw: 2.2, body: `<circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/>` },
 } as const;
 

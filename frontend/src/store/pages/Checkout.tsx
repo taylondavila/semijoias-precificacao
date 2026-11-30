@@ -5,7 +5,8 @@ import { Icon } from '../Icon';
 import type { IconName } from '../icons-data';
 import { placeOrder, useStoreConfig, type CartQuote, type PaymentMethod, type StoreConfig } from '../api';
 import { useCart, useCartQuote } from '../cart';
-import { brl, maskCep, onlyDigits } from '../format';
+import { useCustomer, type CustomerAddress } from '../account';
+import { brl, cpfValid, maskCep, maskCpf, maskPhone, onlyDigits, UFS } from '../format';
 import { useSeo } from '../seo';
 import { Logo } from '../Shell';
 import { ApiError } from '../../lib/api';
@@ -19,7 +20,6 @@ export const STEPS = [
   { slug: 'revisao', label: 'Revisão' },
 ] as const;
 
-const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 
 export interface CheckoutForm {
   name: string; email: string; cpf: string; phone: string; marketing_opt_in: boolean;
@@ -27,28 +27,6 @@ export interface CheckoutForm {
 }
 const EMPTY: CheckoutForm = { name: '', email: '', cpf: '', phone: '', marketing_opt_in: false, street: '', number: '', complement: '', district: '', city: '', state: '' };
 const FORM_KEY = 'lj_checkout_form';
-
-const maskCpf = (v: string) => {
-  const d = onlyDigits(v).slice(0, 11);
-  return d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
-};
-const maskPhone = (v: string) => {
-  const d = onlyDigits(v).slice(0, 11);
-  if (d.length <= 2) return d ? `(${d}` : '';
-  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
-  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
-  return `(${d.slice(0, 2)}) ${d.slice(2, 3)} ${d.slice(3, 7)}-${d.slice(7)}`;
-};
-export function cpfValid(v: string) {
-  const d = onlyDigits(v);
-  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
-  for (let t = 9; t < 11; t++) {
-    let sum = 0;
-    for (let i = 0; i < t; i++) sum += Number(d[i]) * (t + 1 - i);
-    if (Number(d[t]) !== ((10 * sum) % 11) % 10) return false;
-  }
-  return true;
-}
 
 function loadForm(): CheckoutForm {
   try {
@@ -159,6 +137,7 @@ export default function Checkout() {
   const qc = useQueryClient();
   const { data: cfg, error: cfgError } = useStoreConfig();
   const { items, prefs, setPrefs, clear } = useCart();
+  const { customer, logout } = useCustomer();
   const [f, setF] = useState<CheckoutForm>(loadForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [cep, setCep] = useState(maskCep(prefs.cep ?? ''));
@@ -179,6 +158,32 @@ export default function Checkout() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [step]);
+  // Cliente logada: completa o que estiver vazio com os dados e o endereço principal da conta.
+  useEffect(() => {
+    if (!customer) return;
+    const a = customer.addresses.find((x) => x.is_default) ?? customer.addresses[0];
+    setF((s) => {
+      const n = { ...s };
+      if (!n.name) n.name = customer.name;
+      if (!n.email) n.email = customer.email;
+      if (!n.cpf && customer.cpf) n.cpf = maskCpf(customer.cpf);
+      if (!n.phone && customer.phone) n.phone = maskPhone(customer.phone);
+      if (a && !n.street && !n.number) Object.assign(n, { street: a.street, number: a.number, complement: a.complement ?? '', district: a.district, city: a.city, state: a.state });
+      return n;
+    });
+    if (a && !onlyDigits(prefs.cep ?? '')) {
+      setCep(maskCep(a.cep));
+      setPrefs({ cep: onlyDigits(a.cep) });
+    }
+    // só quando a conta carrega
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customer?.email]);
+  const pickAddress = (a: CustomerAddress) => {
+    setF((s) => ({ ...s, street: a.street, number: a.number, complement: a.complement ?? '', district: a.district, city: a.city, state: a.state }));
+    setCep(maskCep(a.cep));
+    setPrefs({ cep: onlyDigits(a.cep), shipping_id: null });
+    setErrors({});
+  };
   useEffect(() => {
     if (q && !q.shipping.selected && q.shipping.options.length && prefs.cep) setPrefs({ shipping_id: q.shipping.options[0].id });
   }, [q, prefs.cep, setPrefs]);
@@ -282,6 +287,8 @@ export default function Checkout() {
         /* ignora */
       }
       qc.setQueryData(['store', 'order', r.number, r.token], r.order);
+      qc.invalidateQueries({ queryKey: ['store', 'account-orders'] });
+      qc.invalidateQueries({ queryKey: ['store', 'account'] });
       clear();
       // Cartão: segue para o ambiente seguro do Mercado Pago; a volta cai na página do pedido.
       if (r.order.payment?.checkout_url) {
@@ -320,6 +327,11 @@ export default function Checkout() {
         <div className={`lj-ck-grade ${step === 4 ? 'lj-ck-grade--revisao' : ''}`}>
           {step === 0 && (
             <StepCard icon="user" title="Identificação">
+              {customer ? (
+                <p className="lj-ck-conta">Comprando como <strong>{customer.name}</strong>. O pedido fica salvo em Minha Conta. <button type="button" onClick={() => { void logout(); setF(EMPTY); }}>Não é você? Sair</button></p>
+              ) : (
+                <p className="lj-ck-conta">Já tem conta? <Link to="/loja/conta?voltar=/loja/checkout">Entre</Link> para usar seus dados e endereços salvos, ou continue sem cadastro.</p>
+              )}
               <p className="lj-ck-dica">Seus dados são usados só para emitir o pedido e falar com você sobre a entrega.</p>
               <div className="lj-ck-campos">
                 <Field label="Nome completo" required error={errors.name}><input value={f.name} onChange={(e) => set('name', e.target.value)} autoComplete="name" maxLength={120} /></Field>
@@ -339,6 +351,19 @@ export default function Checkout() {
 
           {step === 1 && (
             <StepCard icon="pin" title="Endereço de Entrega">
+              {!!customer?.addresses.length && (
+                <div className="lj-ck-salvos" role="group" aria-label="Endereços salvos">
+                  {customer.addresses.map((a) => {
+                    const on = onlyDigits(cep) === onlyDigits(a.cep) && f.street === a.street && f.number === a.number;
+                    return (
+                      <button type="button" key={a.id} className={on ? 'is-on' : ''} onClick={() => pickAddress(a)} aria-pressed={on}>
+                        <Icon name="pin" />
+                        <span><strong>{a.label || (a.is_default ? 'Principal' : 'Endereço salvo')}</strong><small>{a.street}, {a.number} · {a.city}/{a.state}</small></span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               <div className="lj-ck-campos lj-ck-campos--2">
                 <Field label="CEP" required error={errors.cep} className="lj-col-2">
                   <span className="lj-campo__ico lj-campo__ico--fim">
