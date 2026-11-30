@@ -10,9 +10,11 @@ class Setting extends Model
 {
     use BelongsToUser;
 
-    protected $fillable = ['user_id', 'store_name', 'logo_path', 'currency', 'default_rate', 'default_method', 'default_expense_pct', 'expected_margin', 'store_enabled', 'store_config', 'store_slug'];
+    protected $fillable = ['user_id', 'store_name', 'logo_path', 'currency', 'default_rate', 'default_method', 'default_expense_pct', 'expected_margin', 'store_enabled', 'store_config', 'store_slug', 'custom_domain', 'custom_domain_token', 'custom_domain_verified_at'];
 
-    protected $casts = ['store_enabled' => 'boolean', 'store_config' => 'array', 'default_rate' => 'decimal:4', 'default_expense_pct' => 'decimal:4', 'expected_margin' => 'decimal:4'];
+    protected $hidden = ['custom_domain_token'];
+
+    protected $casts = ['store_enabled' => 'boolean', 'store_config' => 'array', 'default_rate' => 'decimal:4', 'default_expense_pct' => 'decimal:4', 'expected_margin' => 'decimal:4', 'custom_domain_verified_at' => 'datetime'];
 
     protected $appends = ['logo_url'];
 
@@ -58,6 +60,12 @@ class Setting extends Model
         }
 
         return $slug;
+    }
+
+    /** O domínio próprio já foi verificado e é o endereço oficial da loja. */
+    public function hasLiveDomain(): bool
+    {
+        return filled($this->custom_domain) && $this->custom_domain_verified_at !== null;
     }
 
     public static function current(): self

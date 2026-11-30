@@ -43,6 +43,14 @@ class StorePageController extends Controller
         $path = trim((string) $path, '/');
         $seg = $path === '' ? [] : explode('/', $path);
         $first = $seg[0] ?? '';
+        $qs = $request->getQueryString();
+
+        // No domínio próprio a loja fica na raiz: /loja/{slug}/produtos → /produtos.
+        if ($own = StoreContext::forHost($request->getHost())) {
+            $rest = $first === $own->store_slug ? implode('/', array_slice($seg, 1)) : '';
+
+            return redirect('https://'.$request->getHost().'/'.$rest.($qs ? '?'.$qs : ''), 301);
+        }
 
         // /loja e links antigos (/loja/produto/...) vão para a loja padrão.
         if ($first === '' || in_array($first, Setting::RESERVED_SLUGS, true)) {
@@ -50,7 +58,6 @@ class StorePageController extends Controller
             if (! $default || ! $default->store_enabled) {
                 return $this->html($this->shell(), $first === '' ? 200 : 404);
             }
-            $qs = $request->getQueryString();
 
             return redirect(StoreContext::storeUrl($default, $path === '' ? '' : '/'.$path).($qs ? '?'.$qs : ''), $first === '' ? 302 : 301);
         }
@@ -61,8 +68,41 @@ class StorePageController extends Controller
             return $this->html($this->inject($this->shell(), ['title' => 'Loja não encontrada', 'description' => '', 'image' => null, 'type' => 'website',
                 'index' => false, 'jsonld' => null, 'url' => StoreMail::publicUrl('/loja/'.$first), 'verification' => null]), 404);
         }
-        $slug = $s->store_slug;
         $seg = array_slice($seg, 1);
+        // Loja com domínio próprio verificado: o endereço antigo leva para o novo.
+        if ($s->hasLiveDomain()) {
+            return redirect(StoreContext::storeUrl($s, $seg ? '/'.implode('/', $seg) : '').($qs ? '?'.$qs : ''), 301);
+        }
+
+        return $this->render($s, $seg, '/loja/'.$s->store_slug);
+    }
+
+    /** Qualquer outro endereço: a loja, se o domínio for de uma loja; senão, o painel (app React). */
+    public function other(Request $request, ?string $path = null): Response|\Illuminate\Http\RedirectResponse
+    {
+        abort_if($request->is('api/*'), 404);
+        $own = StoreContext::forHost($request->getHost());
+        if (! $own) {
+            abort_unless($request->isMethod('GET') || $request->isMethod('HEAD'), 404);
+
+            return $this->html($this->shell(), 200);
+        }
+        abort_unless($request->isMethod('GET') || $request->isMethod('HEAD'), 405);
+        $path = trim((string) ($path ?? $request->path()), '/');
+        // Sempre no endereço principal escolhido (com ou sem www).
+        if ($own->hasLiveDomain() && StoreContext::normalizeHost($request->getHost()) !== $own->custom_domain) {
+            $qs = $request->getQueryString();
+
+            return redirect(StoreContext::storeUrl($own, $path === '' ? '' : '/'.$path).($qs ? '?'.$qs : ''), 301);
+        }
+        $this->store->use($own);
+
+        return $this->render($own, $path === '' ? [] : explode('/', $path), '');
+    }
+
+    /** Página da loja $s; $seg são as partes do endereço depois da raiz da loja. */
+    private function render(Setting $s, array $seg, string $base): Response
+    {
         $path = implode('/', $seg);
         $cfg = $this->store->config($s);
         $name = $s->store_name ?: config('app.name');
@@ -72,7 +112,8 @@ class StorePageController extends Controller
             'description' => $cfg['seo_description'] ?: ($cfg['hero']['subtitle'] ?? ''),
             'image' => app(CatalogController::class)->banners()[0]['image'] ?? $s->logo_url,
             'type' => 'website',
-            'index' => true,
+            // Domínio ainda não verificado: funciona, mas não é indexado.
+            'index' => $base !== '' || $s->hasLiveDomain(),
             'jsonld' => null,
             'status' => 200,
         ];
@@ -124,6 +165,7 @@ class StorePageController extends Controller
 
         $meta['url'] = StoreContext::storeUrl($s, $path === '' ? '' : '/'.$path);
         $meta['verification'] = $cfg['google_site_verification'] ?? null;
+        $meta['store'] = ['slug' => $s->store_slug, 'base' => $base];
 
         return $this->html($this->inject($this->shell(), $meta), $meta['status']);
     }
@@ -151,6 +193,7 @@ class StorePageController extends Controller
             isset($m['price']) ? '<meta property="product:price:amount" content="'.$e($m['price']).'" /><meta property="product:price:currency" content="BRL" />' : null,
             '<meta name="twitter:card" content="'.($m['image'] ? 'summary_large_image' : 'summary').'" />',
             $m['verification'] ? '<meta name="google-site-verification" content="'.$e($m['verification']).'" />' : null,
+            isset($m['store']) ? '<meta name="loja" content="'.$e($m['store']['slug']).'" data-base="'.$e($m['store']['base']).'" />' : null,
             $m['jsonld'] ? '<script type="application/ld+json">'.json_encode(array_filter($m['jsonld'], fn ($v) => $v !== null),
                 JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP).'</script>' : null,
         ];
@@ -166,16 +209,18 @@ class StorePageController extends Controller
         return response($body, $status)->header('Content-Type', 'text/html; charset=UTF-8')->header('Cache-Control', 'no-cache');
     }
 
-    /** Lojas no ar (uma por conta). */
+    /** Lojas no ar no domínio principal (as com domínio próprio verificado têm o próprio sitemap). */
     private function liveStores()
     {
-        return Setting::withoutGlobalScopes()->where('store_enabled', true)->orderBy('id')->get();
+        return Setting::withoutGlobalScopes()->where('store_enabled', true)
+            ->where(fn ($q) => $q->whereNull('custom_domain')->orWhereNull('custom_domain_verified_at'))->orderBy('id')->get();
     }
 
-    public function sitemap(): Response
+    public function sitemap(Request $request): Response
     {
+        $own = StoreContext::forHost($request->getHost());
         $urls = [];
-        foreach ($this->liveStores() as $s) {
+        foreach ($own ? ($own->hasLiveDomain() ? [$own] : []) : $this->liveStores() as $s) {
             $add = function (string $path, $lastmod = null, string $priority = '0.5') use (&$urls, $s) {
                 $urls[] = ['loc' => StoreContext::storeUrl($s, $path), 'lastmod' => $lastmod ? \Illuminate\Support\Carbon::parse($lastmod)->toAtomString() : null, 'priority' => $priority];
             };
@@ -201,9 +246,22 @@ class StorePageController extends Controller
         return response($xml)->header('Content-Type', 'application/xml; charset=UTF-8')->header('Cache-Control', 'public, max-age=3600');
     }
 
-    public function robots(): Response
+    public function robots(Request $request): Response
     {
         $lines = ['User-agent: *'];
+        if ($own = StoreContext::forHost($request->getHost())) {
+            if (! $own->hasLiveDomain()) {
+                $lines[] = 'Disallow: /';
+            } else {
+                $lines[] = 'Allow: /';
+                foreach ([...self::PRIVATE, 'api'] as $p) {
+                    $lines[] = 'Disallow: /'.$p;
+                }
+                array_push($lines, '', 'Sitemap: '.StoreContext::storeUrl($own, '/sitemap.xml'));
+            }
+
+            return response(implode("\n", $lines)."\n")->header('Content-Type', 'text/plain; charset=UTF-8');
+        }
         if ($this->liveStores()->isNotEmpty()) {
             array_push($lines, 'Allow: /loja/', 'Allow: /assets/', 'Allow: /storage/');
             foreach (self::PRIVATE as $p) {

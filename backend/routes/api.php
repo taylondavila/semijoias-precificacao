@@ -18,6 +18,7 @@ Route::prefix('store')->middleware(['throttle:store', 'store'])->group(function 
     Route::post('/shipping', [Store\CatalogController::class, 'shipping']);
     Route::post('/cart', [Store\CheckoutController::class, 'quote']);
     Route::post('/orders', [Store\CheckoutController::class, 'place'])->middleware(['throttle:store-orders', 'customer:optional']);
+    Route::get('/domain-check', [Store\CatalogController::class, 'domainCheck']);
     Route::post('/orders/lookup', [Store\CheckoutController::class, 'lookup'])->middleware('throttle:store-lookup');
     Route::get('/orders/{number}', [Store\CheckoutController::class, 'show']);
     Route::post('/orders/{number}/pay', [Store\CheckoutController::class, 'pay'])->middleware('throttle:store-orders');
@@ -97,6 +98,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/settings', [Api\SettingController::class, 'update']);
     Route::get('/settings/store', [Api\SettingController::class, 'store']);
     Route::put('/settings/store', [Api\SettingController::class, 'updateStore']);
+    Route::put('/settings/store/domain', [Api\SettingController::class, 'updateDomain']);
+    Route::post('/settings/store/domain/verify', [Api\SettingController::class, 'verifyDomain'])->middleware('throttle:auth');
     Route::post('/settings/store/test-email', [Api\SettingController::class, 'testEmail'])->middleware('throttle:auth');
     Route::post('/settings/logo', [Api\SettingController::class, 'logo']);
 });

@@ -1,4 +1,4 @@
-DirectoryIndex index.html index.php
+DirectoryIndex index.php index.html
 
 <IfModule mod_rewrite.c>
     Options -MultiViews -Indexes
@@ -12,17 +12,13 @@ DirectoryIndex index.html index.php
     RewriteCond %{REQUEST_URI} ^/(api|up)(/|$)
     RewriteRule ^ index.php [L]
 
-    # Páginas da loja (título e prévia para Google/WhatsApp), sitemap e robots
-    RewriteCond %{REQUEST_URI} ^/(loja(/.*)?|sitemap\.xml|robots\.txt)$
-    RewriteRule ^ index.php [L]
-
     # Arquivos existentes (assets, fotos) são servidos diretamente
-    RewriteCond %{REQUEST_FILENAME} -f [OR]
-    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteCond %{REQUEST_FILENAME} -f
     RewriteRule ^ - [L]
 
-    # Qualquer outra rota é do app React
-    RewriteRule ^ index.html [L]
+    # Todo o resto passa pelo Laravel: páginas da loja (com título e prévia para Google/WhatsApp),
+    # lojas em domínio próprio (www.lojadela.com.br), sitemap, robots e as telas do painel.
+    RewriteRule ^ index.php [L]
 </IfModule>
 
 <IfModule mod_headers.c>

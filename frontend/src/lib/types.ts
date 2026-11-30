@@ -62,8 +62,14 @@ export interface Coupon {
 }
 export interface StoreSettingsAdmin { store_enabled: boolean; config: StoreConfigAdmin; payments?: { mercadopago: boolean; webhook_signature: boolean; webhook_url: string };
   emails?: { configured: boolean; from: string | null };
-  store_slug?: string; store_url?: string;
+  store_slug?: string; store_url?: string; domain?: StoreDomain; warning?: string;
 }
+/** Domínio próprio da loja (www.lojadela.com.br). Só vira o endereço oficial depois de verificado. */
+export interface StoreDomain { host: string | null; verified: boolean; verified_at: string | null; cname_target: string | null; ip: string | null }
+
+/** Link para a loja: o domínio próprio quando verificado; senão, o caminho /loja/{slug} neste mesmo site. */
+export const storeLink = (s: StoreSettingsAdmin | undefined, path = '') =>
+  !s?.store_url ? `/loja/${s?.store_slug ?? ''}${path}` : s.domain?.verified ? `${s.store_url}${path}` : `${new URL(s.store_url).pathname}${path}`;
 
 /** Por que o produto aparece (ou não) na loja pública. */
 export interface StoreVisibility { visible: boolean; issues: string[]; notes: string[] }
