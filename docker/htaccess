@@ -12,6 +12,10 @@ DirectoryIndex index.html index.php
     RewriteCond %{REQUEST_URI} ^/(api|up)(/|$)
     RewriteRule ^ index.php [L]
 
+    # Páginas da loja (título e prévia para Google/WhatsApp), sitemap e robots
+    RewriteCond %{REQUEST_URI} ^/(loja(/.*)?|sitemap\.xml|robots\.txt)$
+    RewriteRule ^ index.php [L]
+
     # Arquivos existentes (assets, fotos) são servidos diretamente
     RewriteCond %{REQUEST_FILENAME} -f [OR]
     RewriteCond %{REQUEST_FILENAME} -d

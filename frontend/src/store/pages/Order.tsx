@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { lookupOrder, retryPayment, useOrder, useStoreConfig, type PublicOrder, type StoreConfig } from '../api';
 import { brl, maskCep, whatsappLink } from '../format';
 import { useSeo } from '../seo';
+import { trackPurchase } from '../analytics';
 import { ApiError } from '../../lib/api';
 import { CheckoutHeader } from './Checkout';
 import { useCustomer } from '../account';
@@ -146,6 +147,33 @@ export function OrderSuccess() {
   const { data: cfg } = useStoreConfig();
   const { data: o, isLoading, error } = useOrder(numero, token, { paymentId: sp.get('payment_id'), poll: true });
   useSeo(cfg ? `Pedido ${numero} | ${cfg.store_name}` : undefined);
+  // Guarda o token nesta aba e tira do endereço, para ele não ficar no histórico nem ir para as métricas.
+  useEffect(() => {
+    if (!sp.get('token')) return;
+    try {
+      sessionStorage.setItem(`lj_pedido_${numero}`, sp.get('token')!);
+      const u = new URL(window.location.href);
+      u.searchParams.delete('token');
+      window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash);
+    } catch {
+      /* ignora */
+    }
+  }, [numero, sp]);
+  // Compra medida uma vez, só para o pedido feito neste navegador.
+  const [fromCheckout] = useState(() => {
+    try {
+      return !!sessionStorage.getItem(`lj_pedido_${numero}`);
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    if (!o || !fromCheckout || o.status === 'cancelado') return;
+    trackPurchase({
+      number: o.number, total: o.total, shipping: o.shipping_price, coupon: o.coupon_code,
+      items: o.items.map((i) => ({ item_id: i.sku, item_name: i.name, price: Number(i.unit_price), quantity: i.quantity })),
+    });
+  }, [o?.number]); // eslint-disable-line react-hooks/exhaustive-deps
   const paid = !!o?.payment?.approved || ['pago', 'em_separacao', 'enviado', 'entregue'].includes(o?.status ?? '');
   const wa = o ? whatsappLink(cfg?.whatsapp, paid ? `Olá! Fiz o pedido ${o.number} e gostaria de falar sobre ele.` : `Olá! Acabei de fazer o pedido ${o.number} (${brl(o.total)}, ${o.payment_label}). Pode me ajudar com o pagamento?`) : null;
 

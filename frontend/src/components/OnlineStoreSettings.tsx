@@ -96,7 +96,8 @@ export default function OnlineStoreSettings() {
         </div>
 
         <div>
-          <h3 className="mb-2 font-semibold">Banner principal</h3>
+          <h3 className="font-semibold">Banner padrão</h3>
+          <p className="mb-2 text-xs text-muted">Aparece no topo da loja quando não há nenhum banner com imagem no ar (veja “Banners da página inicial”).</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Título" error={fieldError(err, 'config.hero.title')}><Input value={c.hero.title ?? ''} maxLength={80} onChange={(e) => setHero('title', e.target.value)} /></Field>
             <Field label="Destaque do título (em dourado)" error={fieldError(err, 'config.hero.highlight')}><Input value={c.hero.highlight ?? ''} maxLength={40} onChange={(e) => setHero('highlight', e.target.value)} /></Field>
@@ -177,6 +178,36 @@ export default function OnlineStoreSettings() {
             {ship.length < 6 && (
               <button type="button" className="btn-outline mt-2" onClick={() => setC({ shipping_options: [...ship, { name: '', price: '0', days: '' }] })}><Plus size={16} /> Opção de frete</button>
             )}
+          </div>
+        </div>
+
+        <div>
+          <h3 className="font-semibold">Google e redes sociais</h3>
+          <p className="mb-2 text-xs text-muted">Como a loja aparece no Google e quando o link é compartilhado no WhatsApp ou Instagram. Em branco, usa o nome da loja e o texto do banner.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Título da loja no Google" hint={`${(c.seo_title ?? '').length}/70 · Ex.: ${f.store_name || 'Sua Loja'} | Semi joias banhadas a ouro`} error={fieldError(err, 'config.seo_title')}>
+              <Input value={c.seo_title ?? ''} maxLength={70} onChange={(e) => setC({ seo_title: e.target.value || null })} />
+            </Field>
+            <Field label="Código de verificação do Google Search Console" hint='Só o código que vem em content="…"' error={fieldError(err, 'config.google_site_verification')}>
+              <Input value={c.google_site_verification ?? ''} maxLength={100} onChange={(e) => setC({ google_site_verification: e.target.value.trim() || null })} />
+            </Field>
+            <Field label="Descrição da loja" className="sm:col-span-2" hint={`${(c.seo_description ?? '').length}/300 · Ideal entre 120 e 160 caracteres`} error={fieldError(err, 'config.seo_description')}>
+              <Input value={c.seo_description ?? ''} maxLength={300} onChange={(e) => setC({ seo_description: e.target.value || null })} />
+            </Field>
+          </div>
+          <p className="mt-2 break-all text-xs text-muted">Mapa do site para enviar ao Search Console: <code>{window.location.origin}/sitemap.xml</code></p>
+        </div>
+
+        <div>
+          <h3 className="font-semibold">Métricas de visitas e vendas</h3>
+          <p className="mb-2 text-xs text-muted">Só carregam depois que a visitante aceita os cookies no aviso da loja (LGPD). Registram visitas, produtos vistos, itens no carrinho, início do checkout e compras.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Google Analytics 4 (ID de métricas)" hint="Formato G-XXXXXXXXXX" error={fieldError(err, 'config.ga4_id')}>
+              <Input value={c.ga4_id ?? ''} placeholder="G-XXXXXXXXXX" onChange={(e) => setC({ ga4_id: e.target.value.trim().toUpperCase() || null })} />
+            </Field>
+            <Field label="Meta Pixel (Facebook e Instagram)" hint="Só os números do ID do Pixel" error={fieldError(err, 'config.meta_pixel_id')}>
+              <Input value={c.meta_pixel_id ?? ''} inputMode="numeric" placeholder="1234567890123456" onChange={(e) => setC({ meta_pixel_id: e.target.value.trim() || null })} />
+            </Field>
           </div>
         </div>
 

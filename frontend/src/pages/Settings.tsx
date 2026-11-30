@@ -7,6 +7,7 @@ import { EXPENSE_TYPES, type Coupon, type Settings } from '../lib/types';
 import { useQuery } from '@tanstack/react-query';
 import { formatBRL, formatPct, type MetodoLucro } from '../lib/pricing';
 import OnlineStoreSettings from '../components/OnlineStoreSettings';
+import StoreBanners from '../components/StoreBanners';
 import { DraftNotice } from '../components/DraftNotice';
 import { loadDraft, useAutosave } from '../lib/draft';
 import { Badge, Card, Empty, ErrorBox, Field, Input, Modal, NumInput, PageHeader, Select, Spinner, Toggle, fieldError } from '../components/ui';
@@ -127,6 +128,7 @@ export default function SettingsPage() {
       <PageHeader title="Configurações" subtitle="Personalize a loja, categorias, unidades, fornecedores e despesas" />
       <div className="grid gap-4 xl:grid-cols-2">
         <OnlineStoreSettings />
+        <StoreBanners />
         <StoreSettings />
         <SimpleCrud title="Cupons de desconto da loja" endpoint="/coupons" queryKey="coupons" items={coupons.data} loading={coupons.isLoading}
           empty="Nenhum cupom. Crie um código como BEMVINDA10 para usar na loja virtual."

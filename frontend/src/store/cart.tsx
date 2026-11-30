@@ -1,3 +1,4 @@
+import { trackAddToCart } from './analytics';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import Decimal from 'decimal.js';
 import { useQuery } from '@tanstack/react-query';
@@ -132,6 +133,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return [...prev, added];
     });
     setTimeout(() => setLastAdded(added), 0);
+    trackAddToCart({ item_id: p.sku, item_name: p.name, price: Number(p.price), quantity: qty, item_category: p.category?.name });
   }, []);
 
   const setQty = useCallback((id: number, qty: number) => {

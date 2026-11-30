@@ -53,6 +53,7 @@ export interface StoreConfigAdmin {
   gift_wrap_price: Dec | null; pix_discount_pct: Dec | null; payment_methods: ('pix' | 'cartao' | 'boleto')[]; order_prefix: string | null;
   order_expiry_hours: number | null; payment_instructions: string | null;
   emails_enabled: boolean; order_notify_email: string | null;
+    seo_title: string | null; seo_description: string | null; google_site_verification: string | null; ga4_id: string | null; meta_pixel_id: string | null;
 }
 export interface Coupon {
   id: number; code: string; type: 'percentual' | 'fixo'; value: Dec; min_subtotal: Dec | null; starts_at: string | null; ends_at: string | null;
@@ -78,3 +79,8 @@ export const EXPENSE_TYPES: Record<string, string> = {
 export const CALC_TYPES: Record<TipoCalculo, string> = { metro: 'Por metro', pacote: 'Por pacote', unidade: 'Por unidade', personalizado: 'Personalizado' };
 export const METHODS: Record<MetodoLucro, string> = { markup: 'Markup (lucro sobre o custo)', margem: 'Margem (lucro sobre o preço de venda)' };
 export const MOVEMENT_TYPES: Record<string, string> = { entrada: 'Entrada', saida: 'Saída', producao: 'Produção', perda: 'Perda', ajuste: 'Ajuste' };
+
+export interface AdminBanner {
+  id: number; title: string | null; highlight: string | null; subtitle: string | null; button_label: string | null; link: string | null;
+  position: number; active: boolean; starts_at: string | null; ends_at: string | null; image_url: string; mobile_image_url: string | null;
+}

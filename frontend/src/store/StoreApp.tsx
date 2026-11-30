@@ -10,6 +10,7 @@ import Favorites from './pages/Favorites';
 import { Contact, NotFound, Privacy, Returns, Terms } from './pages/Info';
 import Account, { ResetPassword } from './pages/Account';
 import { CustomerProvider } from './account';
+import { StoreAnalytics } from './analytics';
 import Checkout from './pages/Checkout';
 import { OrderSuccess, Tracking } from './pages/Order';
 import './store.css';
@@ -52,6 +53,7 @@ export default function StoreApp() {
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
+      <StoreAnalytics />
     </CartProvider>
     </CustomerProvider>
   );

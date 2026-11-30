@@ -104,6 +104,15 @@ class SettingController extends Controller
             'config.payment_instructions' => ['nullable', 'string', 'max:300'],
             'config.emails_enabled' => ['nullable', 'boolean'],
             'config.order_notify_email' => ['nullable', 'email', 'max:160'],
+            'config.seo_title' => ['nullable', 'string', 'max:70'],
+            'config.seo_description' => ['nullable', 'string', 'max:300'],
+            'config.google_site_verification' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/'],
+            'config.ga4_id' => ['nullable', 'string', 'regex:/^G-[A-Z0-9]{4,15}$/'],
+            'config.meta_pixel_id' => ['nullable', 'string', 'regex:/^\\d{6,20}$/'],
+        ], [
+            'config.google_site_verification.regex' => 'Cole só o código do Search Console (o valor de content="…").',
+            'config.ga4_id.regex' => 'O ID do Google Analytics tem o formato G-XXXXXXXXXX.',
+            'config.meta_pixel_id.regex' => 'O ID do Pixel tem só números.',
         ]);
         $cfg = array_intersect_key($data['config'], StoreContext::DEFAULTS);
         if (isset($cfg['whatsapp'])) {

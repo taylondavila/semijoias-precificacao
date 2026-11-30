@@ -8,6 +8,7 @@ import { useCart, useCartQuote } from '../cart';
 import { useCustomer, type CustomerAddress } from '../account';
 import { brl, cpfValid, maskCep, maskCpf, maskPhone, onlyDigits, UFS } from '../format';
 import { useSeo } from '../seo';
+import { trackBeginCheckout } from '../analytics';
 import { Logo } from '../Shell';
 import { ApiError } from '../../lib/api';
 import { Issues } from './Cart';
@@ -147,6 +148,9 @@ export default function Checkout() {
   const step = Math.max(0, STEPS.findIndex((s) => s.slug === etapa));
   const { data: q, refetch } = useCartQuote({ payment_method: step >= 3 ? prefs.payment_method : null });
   useSeo(cfg ? `Finalizar compra | ${cfg.store_name}` : undefined);
+  useEffect(() => {
+    if (items.length) trackBeginCheckout(items.map((i) => ({ item_id: i.sku, item_name: i.name, price: Number(i.price), quantity: i.qty })));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     try {

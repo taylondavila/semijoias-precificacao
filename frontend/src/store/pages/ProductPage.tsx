@@ -6,6 +6,7 @@ import { useCart } from '../cart';
 import { FavButton, ProductImage } from '../ProductCard';
 import { brl, categoryUrl, maskCep, onlyDigits, productUrl } from '../format';
 import { useSeo } from '../seo';
+import { trackViewItem } from '../analytics';
 import presente from '../assets/presente.jpg';
 import { ApiError } from '../../lib/api';
 
@@ -209,6 +210,9 @@ export default function ProductPage() {
       },
     [p, cfg?.store_name],
   );
+  useEffect(() => {
+    if (p) trackViewItem({ item_id: p.sku, item_name: p.name, price: Number(p.price), quantity: 1, item_category: p.category?.name });
+  }, [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useSeo(p ? `${p.seo_title} | ${cfg?.store_name ?? 'Loja'}` : undefined, p?.seo_description, p?.image, jsonLd);
 
   if (isLoading) return <div className="lj-produto lj-produto--carregando" aria-busy="true" />;
