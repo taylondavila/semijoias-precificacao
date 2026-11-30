@@ -21,6 +21,7 @@ export interface StoreConfig {
   pix_discount_pct: string;
   gift_wrap_price: Dec | null;
   payment_methods: PaymentMethod[];
+  online_payment: boolean;
   categories: StoreCategory[];
 }
 
@@ -144,10 +145,22 @@ export interface PublicOrder {
   subtotal: Dec; discount: Dec; coupon_code: string | null; shipping_method: string; shipping_days: string | null; shipping_price: Dec;
   gift_wrap: boolean; gift_wrap_price: Dec; payment_method: PaymentMethod; payment_label: string; payment_discount: Dec;
   installments: number; total: Dec; tracking_code: string | null; payment_instructions: string | null;
+  payment: {
+    provider: string; status: string | null; approved: boolean; rejected: boolean;
+    pix_qr_code?: string; pix_qr_code_base64?: string; ticket_url?: string; boleto_url?: string; boleto_line?: string;
+    checkout_url?: string; expires_at?: string; error?: string;
+  } | null;
 }
 
 export const quoteCart = (body: CartRequest) => api.post<CartQuote>('/store/cart', body);
 export const placeOrder = (body: Record<string, unknown>) => api.post<{ number: string; token: string; order: PublicOrder }>('/store/orders', body);
-export const useOrder = (number: string, token: string) =>
-  useQuery({ queryKey: ['store', 'order', number, token], queryFn: () => api.get<PublicOrder>(`/store/orders/${encodeURIComponent(number)}${qs({ token })}`), enabled: !!token });
+export const useOrder = (number: string, token: string, opts: { paymentId?: string | null; poll?: boolean } = {}) =>
+  useQuery({
+    queryKey: ['store', 'order', number, token],
+    queryFn: ({ meta }) => api.get<PublicOrder>(`/store/orders/${encodeURIComponent(number)}${qs({ token, payment_id: opts.paymentId, sync: meta?.sync ? 1 : undefined })}`),
+    enabled: !!token,
+    meta: { sync: opts.poll },
+    refetchInterval: (q) => (opts.poll && q.state.data?.status === 'aguardando_pagamento' && q.state.data.payment && !q.state.data.payment.error ? 6000 : false),
+  });
+export const retryPayment = (number: string, token: string) => api.post<PublicOrder>(`/store/orders/${encodeURIComponent(number)}/pay`, { token });
 export const lookupOrder = (number: string, email: string) => api.post<PublicOrder>('/store/orders/lookup', { number, email });

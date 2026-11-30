@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { Icon } from '../Icon';
-import { lookupOrder, useOrder, useStoreConfig, type PublicOrder, type StoreConfig } from '../api';
+import { useQueryClient } from '@tanstack/react-query';
+import { lookupOrder, retryPayment, useOrder, useStoreConfig, type PublicOrder, type StoreConfig } from '../api';
 import { brl, maskCep, whatsappLink } from '../format';
 import { useSeo } from '../seo';
 import { ApiError } from '../../lib/api';
@@ -9,10 +10,89 @@ import { CheckoutHeader } from './Checkout';
 
 const dateBR = (iso: string) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
-/** Tela final do checkout: pedido criado, aguardando pagamento. */
+/** Bloco de pagamento: QR Code do Pix, boleto, cartão ou nova tentativa. */
+function PaymentBox({ o, token, onUpdate }: { o: PublicOrder; token: string; onUpdate: (o: PublicOrder) => void }) {
+  const [copied, setCopied] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const p = o.payment;
+  if (!p) return null;
+  const copy = async (text: string, what: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(what);
+      setTimeout(() => setCopied(''), 2500);
+    } catch {
+      /* navegador sem permissão: a cliente copia à mão */
+    }
+  };
+  const retry = async () => {
+    setBusy(true);
+    setErr('');
+    try {
+      onUpdate(await retryPayment(o.number, token));
+    } catch (ex) {
+      setErr(ex instanceof ApiError ? ex.message : 'Não foi possível agora. Tente de novo.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (p.approved) {
+    return <div className="lj-pago"><Icon name="check-circle" /> <span><strong>Pagamento aprovado!</strong>Já estamos separando suas peças.</span></div>;
+  }
+  if (o.status !== 'aguardando_pagamento') return null;
+  if (p.error || p.rejected) {
+    return (
+      <div className="lj-sucesso__pagar">
+        <strong>{p.rejected ? 'O pagamento não foi aprovado.' : p.error}</strong>
+        {p.rejected && <p>Você pode tentar de novo. Se preferir, fale com a gente pelo WhatsApp.</p>}
+        <button type="button" className="lj-btn-vinho" onClick={retry} disabled={busy}>{busy ? 'Gerando…' : 'Tentar pagar novamente'}</button>
+        {err && <p className="lj-erro">{err}</p>}
+      </div>
+    );
+  }
+  if (o.payment_method === 'pix' && p.pix_qr_code) {
+    return (
+      <div className="lj-pix">
+        <strong>Pague com Pix para confirmar</strong>
+        {p.pix_qr_code_base64 && <img src={`data:image/png;base64,${p.pix_qr_code_base64}`} alt="QR Code do Pix" width={220} height={220} />}
+        <p>Abra o app do seu banco, escolha Pix e leia o QR Code, ou use o Pix Copia e Cola:</p>
+        <div className="lj-pix__codigo"><code>{p.pix_qr_code}</code></div>
+        <button type="button" className="lj-btn-ouro" onClick={() => copy(p.pix_qr_code!, 'pix')}><Icon name="file" /> {copied === 'pix' ? 'Código copiado!' : 'Copiar código Pix'}</button>
+        {p.expires_at && <small>Válido até {dateBR(p.expires_at)}. Esta página atualiza sozinha quando o pagamento cair.</small>}
+      </div>
+    );
+  }
+  if (o.payment_method === 'boleto' && p.boleto_url) {
+    return (
+      <div className="lj-pix">
+        <strong>Seu boleto está pronto</strong>
+        <a href={p.boleto_url} target="_blank" rel="noopener noreferrer" className="lj-btn-vinho"><Icon name="barcode" /> Abrir boleto</a>
+        {p.boleto_line && (<>
+          <div className="lj-pix__codigo"><code>{p.boleto_line}</code></div>
+          <button type="button" className="lj-btn-contorno" onClick={() => copy(p.boleto_line!, 'boleto')}>{copied === 'boleto' ? 'Linha copiada!' : 'Copiar linha digitável'}</button>
+        </>)}
+        <small>A compensação leva até 3 dias úteis. As peças ficam reservadas até lá.</small>
+      </div>
+    );
+  }
+  if (p.checkout_url) {
+    return (
+      <div className="lj-pix">
+        <strong>Falta pagar com o cartão</strong>
+        <a href={p.checkout_url} className="lj-btn-vinho"><Icon name="lock" /> Pagar com cartão no Mercado Pago</a>
+        <small>Se você já pagou, aguarde alguns instantes: esta página atualiza sozinha.</small>
+      </div>
+    );
+  }
+  return null;
+}
+
+/** Tela final do checkout: pedido criado, pagamento e próximos passos. */
 export function OrderSuccess() {
   const { numero = '' } = useParams();
   const [sp] = useSearchParams();
+  const qc = useQueryClient();
   const token = sp.get('token') ?? (() => {
     try {
       return sessionStorage.getItem(`lj_pedido_${numero}`) ?? '';
@@ -21,9 +101,10 @@ export function OrderSuccess() {
     }
   })();
   const { data: cfg } = useStoreConfig();
-  const { data: o, isLoading, error } = useOrder(numero, token);
+  const { data: o, isLoading, error } = useOrder(numero, token, { paymentId: sp.get('payment_id'), poll: true });
   useSeo(cfg ? `Pedido ${numero} | ${cfg.store_name}` : undefined);
-  const wa = o ? whatsappLink(cfg?.whatsapp, `Olá! Acabei de fazer o pedido ${o.number} (${brl(o.total)}, ${o.payment_label}). Como faço o pagamento?`) : null;
+  const paid = !!o?.payment?.approved || ['pago', 'em_separacao', 'enviado', 'entregue'].includes(o?.status ?? '');
+  const wa = o ? whatsappLink(cfg?.whatsapp, paid ? `Olá! Fiz o pedido ${o.number} e gostaria de falar sobre ele.` : `Olá! Acabei de fazer o pedido ${o.number} (${brl(o.total)}, ${o.payment_label}). Pode me ajudar com o pagamento?`) : null;
 
   return (
     <div className="lj lj-ck">
@@ -40,22 +121,26 @@ export function OrderSuccess() {
         {o && (
           <section className="lj-sucesso">
             <Icon name="check-circle" className="lj-sucesso__ico" />
-            <h1>Pedido Realizado com Sucesso!</h1>
-            <p>Seu pedido foi registrado e as peças já estão reservadas para você.</p>
+            <h1>{paid ? 'Compra Realizada com Sucesso!' : 'Pedido Realizado!'}</h1>
+            <p>{paid ? 'Seu pedido foi confirmado e já estamos preparando tudo com muito carinho.' : 'Seu pedido foi registrado e as peças já estão reservadas para você.'}</p>
             <div className="lj-sucesso__numero">
               <Icon name="file" />
               <span>Número do Pedido<strong>#{o.number}</strong></span>
             </div>
-            <div className="lj-sucesso__pagar">
-              <strong>Total {brl(o.total)} · {o.payment_label}{o.payment_method === 'cartao' && o.installments > 1 ? ` em ${o.installments}x sem juros` : ''}</strong>
-              {o.payment_instructions && <p>{o.payment_instructions}</p>}
-              {o.expires_at && <small>A reserva das peças vale até {dateBR(o.expires_at)}.</small>}
-            </div>
+            <PaymentBox o={o} token={token} onUpdate={(n) => qc.setQueryData(['store', 'order', numero, token], n)} />
+            {!o.payment && o.status === 'aguardando_pagamento' && (
+              <div className="lj-sucesso__pagar">
+                <strong>Total {brl(o.total)} · {o.payment_label}{o.payment_method === 'cartao' && o.installments > 1 ? ` em ${o.installments}x sem juros` : ''}</strong>
+                {o.payment_instructions && <p>{o.payment_instructions}</p>}
+                {o.expires_at && <small>A reserva das peças vale até {dateBR(o.expires_at)}.</small>}
+              </div>
+            )}
             <p>Você receberá a confirmação no e-mail <strong>{o.customer.email}</strong>.</p>
             <div className="lj-sucesso__acoes">
-              {wa && <a href={wa} className="lj-btn-whats" target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" /> Combinar pagamento pelo WhatsApp</a>}
+              {wa && !o.payment && <a href={wa} className="lj-btn-whats" target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" /> Combinar pagamento pelo WhatsApp</a>}
               <Link to={`/loja/rastreio?numero=${encodeURIComponent(o.number)}&email=${encodeURIComponent(o.customer.email)}`} className="lj-btn-vinho"><Icon name="box" /> Acompanhar Pedido</Link>
               <Link to="/loja" className="lj-btn-contorno"><Icon name="edit" /> Continuar Comprando</Link>
+              {wa && o.payment && <a href={wa} className="lj-link lj-sucesso__ajuda" target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" /> Precisa de ajuda? Fale com a gente</a>}
             </div>
           </section>
         )}

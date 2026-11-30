@@ -34,6 +34,20 @@ export default function OnlineStoreSettings() {
           <p className="mt-1 pl-6 text-xs text-muted">Só aparecem os produtos marcados como “Publicar na loja” e com preço calculado. Custo e margem nunca são exibidos.</p>
         </div>
 
+        {data?.payments && (
+          <div className={`rounded-lg border p-3 text-sm ${data.payments.mercadopago ? 'border-green-200 bg-green-50' : 'border-amber-200 bg-amber-50'}`}>
+            <div className="font-medium">{data.payments.mercadopago ? 'Mercado Pago conectado: Pix, cartão e boleto online' : 'Pagamento online ainda não conectado'}</div>
+            {data.payments.mercadopago ? (
+              <p className="mt-1 text-xs text-muted">
+                Pagamentos aprovados marcam o pedido como pago e baixam o estoque sozinhos.
+                {!data.payments.webhook_signature && ' Para mais segurança, cadastre também a assinatura secreta do webhook (MERCADOPAGO_WEBHOOK_SECRET).'}
+              </p>
+            ) : (
+              <p className="mt-1 text-xs text-muted">Sem as chaves, os pedidos ficam aguardando e você combina o pagamento pelo WhatsApp. As chaves são colocadas nas variáveis de ambiente do servidor, nunca aqui.</p>
+            )}
+            <p className="mt-1 break-all text-xs text-muted">Endereço do webhook: <code>{data.payments.webhook_url}</code></p>
+          </div>
+        )}
         <div>
           <h3 className="mb-2 font-semibold">Faixa de avisos do topo</h3>
           <div className="grid gap-3 sm:grid-cols-2">

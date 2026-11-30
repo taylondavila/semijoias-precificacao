@@ -4,15 +4,18 @@ namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\Payments\OrderPayments;
 use App\Services\Store\Checkout;
 use App\Services\StoreContext;
 use App\Support\Cpf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Throwable;
 
 /** Carrinho, checkout e consulta de pedido (público). */
 class CheckoutController extends Controller
 {
-    public function __construct(private Checkout $checkout, private StoreContext $store) {}
+    public function __construct(private Checkout $checkout, private StoreContext $store, private OrderPayments $payments) {}
 
     private function cartRules(): array
     {
@@ -65,6 +68,7 @@ class CheckoutController extends Controller
         ]);
 
         $order = $this->checkout->place($data, $request->ip());
+        $order = $this->payments->start($order)->load('items');
 
         return response()->json(['number' => $order->number, 'token' => $order->access_token, 'order' => $this->present($order)], 201);
     }
@@ -75,7 +79,31 @@ class CheckoutController extends Controller
         $order = $this->find($number);
         abort_unless(hash_equals($order->access_token, (string) $request->query('token')), 404, 'Pedido não encontrado.');
 
+        // Volta do Mercado Pago (cartão) ou consulta periódica da página do Pix/boleto.
+        if ($order->status === 'aguardando_pagamento' && $order->payment_provider === 'mercadopago' && $this->payments->enabled()) {
+            $pid = $request->query('payment_id') ?: ($request->boolean('sync') ? $order->payment_id : null);
+            if ($pid && preg_match('/^\d{1,20}$/', (string) $pid) && Cache::add("mp-sync:{$order->id}:{$pid}", 1, 8)) {
+                try {
+                    $this->payments->sync((string) $pid, $order);
+                    $order = $this->find($number);
+                } catch (Throwable) {
+                    // segue mostrando o último status conhecido
+                }
+            }
+        }
+
         return $this->present($order);
+    }
+
+    /** Gera a cobrança de novo (ex.: falha momentânea, Pix vencido, cliente quer outro boleto). */
+    public function pay(Request $request, string $number)
+    {
+        $order = $this->find($number);
+        abort_unless(hash_equals($order->access_token, (string) $request->input('token')), 404, 'Pedido não encontrado.');
+        abort_unless($order->status === 'aguardando_pagamento', 409, 'Este pedido não está aguardando pagamento.');
+        abort_if($order->payment_attempts >= 8, 429, 'Muitas tentativas. Fale com a loja pelo WhatsApp.');
+
+        return $this->present($this->payments->start($order)->load('items'));
     }
 
     /** Acompanhar pedido pelo número + e-mail da compra. */
@@ -123,7 +151,16 @@ class CheckoutController extends Controller
             'payment_method' => $o->payment_method, 'payment_label' => $o->payment_label,
             'payment_discount' => $o->payment_discount, 'installments' => $o->installments, 'total' => $o->total,
             'tracking_code' => $o->tracking_code,
-            'payment_instructions' => $o->status === 'aguardando_pagamento' ? $cfg['payment_instructions'] : null,
+            'payment_instructions' => $o->status === 'aguardando_pagamento' && $o->payment_provider !== 'mercadopago' ? $cfg['payment_instructions'] : null,
+            'payment' => $o->payment_provider ? [
+                'provider' => $o->payment_provider,
+                'status' => $o->payment_status,
+                'approved' => in_array($o->status, Order::PAID, true),
+                ...($o->status === 'aguardando_pagamento' ? array_intersect_key($o->payment_data ?? [], array_flip([
+                    'pix_qr_code', 'pix_qr_code_base64', 'ticket_url', 'boleto_url', 'boleto_line', 'checkout_url', 'expires_at', 'error',
+                ])) : []),
+                'rejected' => in_array($o->payment_status, ['rejected', 'cancelled'], true) && $o->status === 'aguardando_pagamento',
+            ] : null,
         ];
     }
 }

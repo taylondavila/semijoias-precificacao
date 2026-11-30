@@ -48,6 +48,7 @@ class CatalogController extends Controller
             'pix_discount_pct' => (string) Pricing::d($cfg['pix_discount_pct'] ?? 0)->strippedOfTrailingZeros(),
             'gift_wrap_price' => filled($cfg['gift_wrap_price']) && (float) $cfg['gift_wrap_price'] > 0 ? (string) Pricing::d($cfg['gift_wrap_price'])->toScale(2) : null,
             'payment_methods' => $this->checkout->paymentMethods(),
+            'online_payment' => app(\App\Services\Payments\OrderPayments::class)->enabled(),
             'categories' => $this->categories($ownerId),
         ];
     }

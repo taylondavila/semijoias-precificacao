@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\Payments\OrderPayments;
 use App\Services\Store\Checkout;
 use App\Services\Store\OrderStatus;
 use Illuminate\Http\Request;
@@ -42,5 +43,14 @@ class OrderController extends Controller
         ]);
 
         return $svc->change($order, $data['status'], $data['tracking_code'] ?? null, $data['admin_notes'] ?? null);
+    }
+
+    /** Consulta o pagamento no Mercado Pago agora (se o aviso automático atrasar). */
+    public function syncPayment(Order $order, OrderPayments $payments)
+    {
+        abort_unless($payments->enabled() && $order->payment_id, 422, 'Este pedido não tem pagamento online para consultar.');
+        $payments->sync($order->payment_id, $order);
+
+        return $order->fresh('items');
     }
 }
