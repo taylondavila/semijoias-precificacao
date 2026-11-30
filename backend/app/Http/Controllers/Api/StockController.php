@@ -19,7 +19,7 @@ class StockController extends Controller
 
     public function movements(Request $request)
     {
-        $q = StockMovement::with('item:id,name,sku')->latest('id');
+        $q = StockMovement::with('item:id,name,sku,photo_path')->latest('id');
         if ($t = $request->query('item_type')) {
             $q->where('item_type', self::TYPES[$t] ?? '-');
         }
