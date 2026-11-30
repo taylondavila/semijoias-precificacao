@@ -1,10 +1,20 @@
 <?php
 
 use App\Http\Controllers\Api;
+use App\Http\Controllers\Store;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/register', [Api\AuthController::class, 'register'])->middleware('throttle:10,1');
 Route::post('/login', [Api\AuthController::class, 'login'])->middleware('throttle:10,1');
+
+// Loja virtual (público, sem login)
+Route::prefix('store')->middleware('throttle:180,1')->group(function () {
+    Route::get('/config', [Store\CatalogController::class, 'config']);
+    Route::get('/home', [Store\CatalogController::class, 'home']);
+    Route::get('/products', [Store\CatalogController::class, 'products']);
+    Route::get('/products/{slug}', [Store\CatalogController::class, 'show']);
+    Route::post('/shipping', [Store\CatalogController::class, 'shipping']);
+});
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [Api\AuthController::class, 'me']);
@@ -20,6 +30,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('products', Api\ProductController::class);
     Route::post('/products/{product}/photo', [Api\ProductController::class, 'photo']);
+    Route::post('/products/{product}/images', [Api\ProductController::class, 'addImages']);
+    Route::put('/products/{product}/images/{image}', [Api\ProductController::class, 'updateImage']);
+    Route::delete('/products/{product}/images/{image}', [Api\ProductController::class, 'deleteImage']);
     Route::get('/products/{product}/history', [Api\ProductController::class, 'history']);
     Route::get('/products/{product}/requirements', [Api\ProductController::class, 'requirements']);
 
@@ -41,5 +54,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/settings', [Api\SettingController::class, 'show']);
     Route::put('/settings', [Api\SettingController::class, 'update']);
+    Route::get('/settings/store', [Api\SettingController::class, 'store']);
+    Route::put('/settings/store', [Api\SettingController::class, 'updateStore']);
     Route::post('/settings/logo', [Api\SettingController::class, 'logo']);
 });
