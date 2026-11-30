@@ -5,6 +5,7 @@ import { api, qs } from '../lib/api';
 import { MOVEMENT_TYPES, type Material, type Paginated, type Product, type StockMovement } from '../lib/types';
 import { formatBRL, formatNum } from '../lib/pricing';
 import { Badge, Card, Empty, ErrorBox, Field, Input, Modal, NumInput, PageHeader, Select, Spinner } from '../components/ui';
+import { Thumb } from '../components/kit';
 
 type Overview = { materials: Material[]; products: Product[] };
 
@@ -90,7 +91,7 @@ export default function Stock() {
                 <thead><tr><th>Material</th><th className="num">Saldo</th><th className="num">Mínimo</th><th className="num">Custo médio</th><th className="num">Valor</th><th /></tr></thead>
                 <tbody>{data.materials.map((m) => (
                   <tr key={m.id}>
-                    <td><div className="font-medium">{m.name}</div><div className="text-xs text-muted">{m.sku}</div></td>
+                    <td><div className="flex items-center gap-3"><Thumb src={m.photo_url} className="size-12" /><div><div className="font-medium">{m.name}</div><div className="text-xs text-muted">{m.sku}</div></div></div></td>
                     <td className="num">{m.low_stock && <Badge tone="warn">baixo</Badge>} {formatNum(m.stock_qty)} {m.consumption_unit}{m.calc_type === 'metro' && <div className="text-xs text-muted">{formatNum(Number(m.stock_qty) / 100)} m</div>}</td>
                     <td className="num text-muted">{formatNum(m.stock_min)}</td>
                     <td className="num">{formatBRL(m.average_cost)}<span className="text-xs text-muted">/{m.consumption_unit}</span></td>
@@ -107,7 +108,7 @@ export default function Stock() {
                 <thead><tr><th>Produto</th><th className="num">Saldo</th><th className="num">Custo</th><th className="num">Valor de venda</th><th /></tr></thead>
                 <tbody>{data.products.map((p) => (
                   <tr key={p.id}>
-                    <td><div className="font-medium">{p.name}</div><div className="text-xs text-muted">{p.sku}</div></td>
+                    <td><div className="flex items-center gap-3"><Thumb src={p.photo_url} className="size-12" /><div><div className="font-medium">{p.name}</div><div className="text-xs text-muted">{p.sku}</div></div></div></td>
                     <td className="num">{Number(p.stock_min) > 0 && Number(p.stock_qty) <= Number(p.stock_min) && <Badge tone="warn">baixo</Badge>} {formatNum(p.stock_qty, 0)} un</td>
                     <td className="num">{formatBRL(Number(p.stock_qty) * Number(p.unit_cost))}</td>
                     <td className="num">{formatBRL(Number(p.stock_qty) * Number(p.sale_price))}</td>
@@ -139,7 +140,7 @@ export default function Stock() {
                 return (
                   <tr key={mv.id}>
                     <td className="whitespace-nowrap text-muted">{new Date(mv.created_at).toLocaleString('pt-BR')}</td>
-                    <td>{mv.item?.name ?? '—'} <span className="text-xs text-muted">{mv.item_type.endsWith('Material') ? 'material' : 'produto'}</span></td>
+                    <td><div className="flex items-center gap-2"><Thumb src={mv.item?.photo_url} className="size-9" /><span>{mv.item?.name ?? '—'} <span className="text-xs text-muted">{mv.item_type.endsWith('Material') ? 'material' : 'produto'}</span></span></div></td>
                     <td><Badge tone={mv.type === 'perda' ? 'bad' : mv.type === 'entrada' ? 'good' : 'neutral'}>{MOVEMENT_TYPES[mv.type]}</Badge></td>
                     <td className={`num ${q < 0 ? 'text-red-700' : 'text-emerald-700'}`}>{q < 0 ? <ArrowDownCircle size={14} className="mr-1 inline" /> : <ArrowUpCircle size={14} className="mr-1 inline" />}{formatNum(q)}</td>
                     <td className="num">{formatNum(mv.balance_after)}</td>

@@ -75,7 +75,7 @@ export const storeLink = (s: StoreSettingsAdmin | undefined, path = '') =>
 export interface StoreVisibility { visible: boolean; issues: string[]; notes: string[] }
 
 export interface StockMovement {
-  id: number; item_type: string; item_id: number; item?: { id: number; name: string; sku?: string } | null; type: string;
+  id: number; item_type: string; item_id: number; item?: { id: number; name: string; sku?: string; photo_url?: string | null } | null; type: string;
   quantity: Dec; unit_cost: Dec; balance_after: Dec; notes: string | null; created_at: string;
 }
 
