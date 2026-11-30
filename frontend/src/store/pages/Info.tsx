@@ -1,10 +1,8 @@
 import type { ReactNode } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
-import Decimal from 'decimal.js';
 import { Icon } from '../Icon';
 import type { StoreConfig } from '../api';
-import { useCart } from '../cart';
-import { brl, whatsappLink } from '../format';
+import { whatsappLink } from '../format';
 import { useSeo } from '../seo';
 
 function Page({ title, children }: { title: string; children: ReactNode }) {
@@ -106,37 +104,6 @@ export function Account() {
       <p>A área do cliente, com cadastro, pedidos, endereços e rastreamento, está sendo finalizada e chega nas próximas atualizações da loja.</p>
       <p>Enquanto isso, seus favoritos e seu carrinho ficam salvos neste navegador.</p>
       <p><Link to="/loja/favoritos" className="lj-btn-vinho">Ver meus favoritos</Link></p>
-    </Page>
-  );
-}
-
-export function Tracking() {
-  return (
-    <Page title="Rastrear Pedido">
-      <p>O acompanhamento de pedidos pelo número e código de rastreio chega junto com a área do cliente. Se você já fez um pedido, fale com a gente pela página de contato.</p>
-    </Page>
-  );
-}
-
-/** Enquanto o checkout online não é publicado, o pedido segue pelo WhatsApp com os itens do carrinho. */
-export function CheckoutSoon() {
-  const cfg = useOutletContext<StoreConfig | undefined>();
-  const { items, subtotal } = useCart();
-  const lines = items.map((i) => `• ${i.qty}x ${i.name} (SKU ${i.sku}) – ${brl(new Decimal(i.price).times(i.qty))}`);
-  const msg = `Olá! Quero finalizar este pedido:\n${lines.join('\n')}\nSubtotal: ${brl(subtotal)}`;
-  const wa = whatsappLink(cfg?.whatsapp, msg);
-  return (
-    <Page title="Finalizar Compra">
-      <p>O pagamento online (Pix, cartão e boleto) está sendo ativado.</p>
-      {wa ? (
-        <>
-          <p>Você pode concluir seu pedido agora mesmo pelo WhatsApp. A mensagem já vai com os itens do seu carrinho.</p>
-          <p><a href={wa} className="lj-btn-vinho" target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" /> Finalizar pelo WhatsApp</a></p>
-        </>
-      ) : (
-        <p>Seu carrinho fica salvo neste navegador até lá.</p>
-      )}
-      <p><Link to="/loja/carrinho">Voltar ao carrinho</Link></p>
     </Page>
   );
 }

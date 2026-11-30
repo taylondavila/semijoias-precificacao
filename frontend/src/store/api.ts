@@ -18,8 +18,13 @@ export interface StoreConfig {
   warranty: string;
   contact_email: string | null;
   instagram: string | null;
+  pix_discount_pct: string;
+  gift_wrap_price: Dec | null;
+  payment_methods: PaymentMethod[];
   categories: StoreCategory[];
 }
+
+export type PaymentMethod = 'pix' | 'cartao' | 'boleto';
 
 export interface StoreProduct {
   id: number;
@@ -107,3 +112,42 @@ export const useStoreProduct = (slug: string) =>
   useQuery({ queryKey: ['store', 'product', slug], queryFn: () => api.get<StoreProductDetail>(`/store/products/${encodeURIComponent(slug)}`) });
 
 export const quoteShipping = (cep: string, subtotal: string) => api.post<ShippingQuote>('/store/shipping', { cep, subtotal });
+
+// ---------- Carrinho e checkout ----------
+export interface ShippingOption { id: string; name: string; days: string | null; price: Dec; free: boolean }
+export interface CartLine {
+  id: number; slug: string; name: string; sku: string; image: string | null; unit_price: Dec; original_price: Dec | null;
+  quantity: number; max_quantity: number; preorder: boolean; total: Dec;
+}
+export interface CartQuote {
+  items: CartLine[];
+  issues: { id: number; message: string }[];
+  count: number;
+  subtotal: Dec;
+  coupon: { code: string; valid: boolean; message?: string; label?: string; discount: Dec } | null;
+  discount: Dec;
+  gift_wrap: { offered: boolean; price: Dec | null; selected: boolean };
+  shipping: { cep: string | null; options: ShippingOption[]; selected: ShippingOption | null; free_shipping_min: Dec | null; remaining_for_free: Dec | null };
+  payment: { methods: PaymentMethod[]; method: PaymentMethod | null; pix_discount_pct: string; discount: Dec; max_installments: number };
+  total: Dec;
+  installments: { count: number; value: Dec };
+}
+export interface CartRequest {
+  items: { id: number; quantity: number }[];
+  coupon?: string | null; cep?: string | null; shipping_id?: string | null; gift_wrap?: boolean; payment_method?: PaymentMethod | null;
+}
+export interface PublicOrder {
+  number: string; status: string; status_label: string; created_at: string; expires_at: string | null;
+  customer: { name: string; email: string; cpf: string };
+  address: { cep: string; street: string; number: string; complement: string | null; district: string; city: string; state: string };
+  items: { name: string; sku: string; image: string | null; quantity: number; unit_price: Dec; total: Dec; preorder: boolean }[];
+  subtotal: Dec; discount: Dec; coupon_code: string | null; shipping_method: string; shipping_days: string | null; shipping_price: Dec;
+  gift_wrap: boolean; gift_wrap_price: Dec; payment_method: PaymentMethod; payment_label: string; payment_discount: Dec;
+  installments: number; total: Dec; tracking_code: string | null; payment_instructions: string | null;
+}
+
+export const quoteCart = (body: CartRequest) => api.post<CartQuote>('/store/cart', body);
+export const placeOrder = (body: Record<string, unknown>) => api.post<{ number: string; token: string; order: PublicOrder }>('/store/orders', body);
+export const useOrder = (number: string, token: string) =>
+  useQuery({ queryKey: ['store', 'order', number, token], queryFn: () => api.get<PublicOrder>(`/store/orders/${encodeURIComponent(number)}${qs({ token })}`), enabled: !!token });
+export const lookupOrder = (number: string, email: string) => api.post<PublicOrder>('/store/orders/lookup', { number, email });

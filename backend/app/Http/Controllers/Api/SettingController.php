@@ -67,10 +67,20 @@ class SettingController extends Controller
             'config.warranty' => ['nullable', 'string', 'max:255'],
             'config.contact_email' => ['nullable', 'email', 'max:120'],
             'config.instagram' => ['nullable', 'string', 'max:60'],
+            'config.gift_wrap_price' => ['nullable', 'numeric', 'min:0', 'max:9999'],
+            'config.pix_discount_pct' => ['nullable', 'numeric', 'min:0', 'max:50'],
+            'config.payment_methods' => ['array', 'min:1'],
+            'config.payment_methods.*' => ['in:pix,cartao,boleto'],
+            'config.order_prefix' => ['nullable', 'string', 'max:10', 'regex:/^[A-Za-z0-9]+$/'],
+            'config.order_expiry_hours' => ['nullable', 'integer', 'min:1', 'max:720'],
+            'config.payment_instructions' => ['nullable', 'string', 'max:300'],
         ]);
         $cfg = array_intersect_key($data['config'], StoreContext::DEFAULTS);
         if (isset($cfg['whatsapp'])) {
             $cfg['whatsapp'] = preg_replace('/\D/', '', $cfg['whatsapp']);
+        }
+        if (isset($cfg['order_prefix'])) {
+            $cfg['order_prefix'] = strtoupper($cfg['order_prefix']);
         }
         if (isset($cfg['promo_messages'])) {
             $cfg['promo_messages'] = array_values(array_filter($cfg['promo_messages'], fn ($m) => filled($m)));

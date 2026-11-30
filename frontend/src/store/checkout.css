@@ -1,0 +1,194 @@
+/* Loja virtual — carrinho, checkout, confirmação e acompanhamento do pedido */
+.lj-link { display: inline-flex; align-items: center; gap: 6px; color: var(--vinho-700) !important; font-weight: 700; text-decoration: underline !important; font-size: 14px; }
+.lj-link .lj-icon { width: 16px; height: 16px; color: var(--ouro-icone); }
+.lj-verde { color: var(--verde) !important; }
+.lj-aviso { display: flex; gap: 12px; align-items: flex-start; margin: 0 var(--gutter) 14px; padding: 12px 16px; border-radius: 8px; background: #fff7e6; border: 1px solid #f0d49a; color: #6b4a10; font-size: 15px; }
+.lj-carrinho .lj-aviso { margin: 0 0 14px; }
+.lj-aviso .lj-icon { width: 20px; height: 20px; color: var(--ouro-600); margin-top: 1px; }
+
+/* Carrinho */
+.lj-carrinho__esq { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.lj-item__encomenda { font-style: normal; font-size: 13px; font-weight: 700; color: var(--ouro-600); }
+.lj-presente { align-self: start; display: grid; grid-template-columns: 110px auto minmax(0, 1fr) auto auto; gap: 18px; align-items: center; padding: 14px 22px 14px 14px; background: #fff; border: 1px solid var(--linha); border-radius: 10px; box-shadow: var(--sombra); cursor: pointer; }
+.lj-presente img { width: 110px; height: 76px; border-radius: 8px; object-fit: cover; }
+.lj-presente__ico { width: 30px !important; height: 30px !important; color: var(--ouro-icone); }
+.lj-presente__txt { display: flex; flex-direction: column; font-size: 15px; color: var(--texto-2); }
+.lj-presente__txt strong { font-size: 18px; color: #3e0f1c; }
+.lj-presente input { width: 24px; height: 24px; accent-color: var(--vinho-700); }
+.lj-presente b { font-size: 20px; color: #3e0f1c; }
+.lj-cupom__rotulo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lj-cupom__chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px 2px 8px; border-radius: 4px; background: #e6f2dd; color: var(--verde); font-size: 12px; font-weight: 800; }
+.lj-cupom__chip button { display: grid; place-items: center; width: 16px; height: 16px; }
+.lj-cupom__chip .lj-icon { width: 12px; height: 12px; }
+.lj-cupom__form { display: flex; gap: 8px; }
+.lj-cupom__form input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid #cdbdb6; border-radius: 6px; text-transform: uppercase; }
+.lj-cupom__form .lj-btn-contorno { min-height: 40px; padding: 0 16px; }
+.lj-frete__radio { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.lj-frete__radio input { accent-color: var(--vinho-700); width: 18px; height: 18px; }
+
+/* Checkout: cabeçalho e etapas */
+.lj-ck { background: linear-gradient(180deg, var(--creme-100) 0%, var(--creme-50) 100%); }
+.lj-ck-cab { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px var(--gutter); background: radial-gradient(120% 140% at 30% 0%, rgba(82, 9, 32, .55) 0%, rgba(82, 9, 32, 0) 60%), linear-gradient(180deg, #3b0917 0%, #3f0a19 100%); color: var(--creme-txt); position: relative; }
+.lj-ck-cab::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--linha-ouro); opacity: .6; }
+.lj-ck-cab .lj-logo__ico { width: 64px; height: 48px; }
+.lj-ck-cab .lj-logo__a { font-size: 32px; }
+.lj-ck-cab .lj-logo__b { font-size: 28px; }
+.lj-ck-cab__seguro { display: flex; align-items: center; gap: 12px; }
+.lj-ck-cab__seguro .lj-icon { width: 30px; height: 30px; color: var(--ouro-400); }
+.lj-ck-cab__seguro span { display: flex; flex-direction: column; font-size: 13px; color: rgba(246, 235, 228, .85); }
+.lj-ck-cab__seguro strong { font-size: 17px; color: #fff; }
+.lj-ck-corpo { max-width: 1180px; margin: 0 auto; padding: 26px var(--gutter) 56px; }
+.lj-ck-corpo > .lj-aviso { margin: 0 0 16px; }
+.lj-passos { display: grid; grid-template-columns: repeat(5, 1fr); margin: 0 auto 26px; max-width: 760px; counter-reset: passo; }
+.lj-passos li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 14px; color: var(--texto-2); }
+.lj-passos li + li::before { content: ""; position: absolute; top: 15px; right: 50%; width: 100%; height: 2px; background: var(--bege-300); z-index: 0; }
+.lj-passos li.is-feito + li::before, .lj-passos li.is-atual::before { background: var(--ouro-500); }
+.lj-passos__bola { position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--bege-300); background: #fff; font-weight: 800; font-size: 14px; color: var(--texto-2); }
+.lj-passos__bola .lj-icon { width: 16px; height: 16px; }
+.lj-passos li.is-feito .lj-passos__bola { background: var(--ouro-grad); border-color: var(--ouro-500); color: var(--vinho-900); }
+.lj-passos li.is-atual .lj-passos__bola { background: var(--vinho-grad); border-color: var(--vinho-700); color: #fff; box-shadow: 0 0 0 4px rgba(122, 15, 48, .12); }
+.lj-passos li.is-atual .lj-passos__nome { color: var(--vinho-700); font-weight: 800; }
+
+/* Checkout: cartões */
+.lj-ck-grade { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 24px; align-items: start; }
+.lj-ck-grade--revisao { grid-template-columns: minmax(0, 640px); justify-content: center; }
+.lj-ck-cartao, .lj-ck-resumo { background: #fff; border: 1px solid var(--linha); border-radius: 12px; box-shadow: 0 2px 10px rgba(80, 30, 30, .05); padding: 24px 26px; }
+.lj-ck-cartao__titulo, .lj-ck-resumo h2 { display: flex; align-items: center; gap: 12px; font-family: var(--serif); font-size: 30px; font-weight: 700; color: #3e0f1c; margin-bottom: 18px; }
+.lj-ck-cartao__titulo .lj-icon, .lj-ck-resumo h2 .lj-icon { width: 34px; height: 34px; color: var(--ouro-icone); }
+.lj-ck-resumo h2 { font-size: 26px; }
+.lj-ck-resumo { position: sticky; top: 20px; }
+.lj-ck-dica { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--texto-2); margin-bottom: 14px; }
+.lj-ck-dica .lj-icon { width: 16px; height: 16px; color: var(--ouro-icone); }
+.lj-ck-dica--centro { justify-content: center; text-align: center; margin: 14px 0 0; display: block; }
+.lj-ck-dica a { text-decoration: underline; }
+.lj-ck-campos { display: grid; gap: 14px; }
+.lj-ck-campos--2 { grid-template-columns: 1fr 1fr; }
+.lj-col-2 { grid-column: 1 / -1; }
+.lj-campo { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.lj-campo > span:first-child { font-size: 14px; font-weight: 700; }
+.lj-campo i { color: #b4232c; font-style: normal; }
+.lj-campo input, .lj-campo select { width: 100%; height: 44px; padding: 0 14px; border: 1px solid #cdbdb6; border-radius: 6px; background: #fff; font-size: 16px; }
+.lj-campo input:focus, .lj-campo select:focus { outline: none; border-color: var(--ouro-500); box-shadow: 0 0 0 3px rgba(212, 162, 76, .25); }
+.lj-campo.is-erro input, .lj-campo.is-erro select { border-color: #b4232c; }
+.lj-campo__ico { position: relative; display: block; }
+.lj-campo__ico .lj-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: var(--ouro-icone); pointer-events: none; }
+.lj-campo__ico input { padding-left: 42px; }
+.lj-campo__ico--fim .lj-icon { left: auto; right: 12px; }
+.lj-campo__ico--fim input { padding-left: 14px; padding-right: 42px; }
+.lj-check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; cursor: pointer; }
+.lj-check input { width: 20px; height: 20px; accent-color: var(--ouro-600); flex: none; margin-top: 1px; }
+.lj-ck-nav { display: flex; gap: 12px; margin-top: 22px; }
+.lj-ck-voltar { width: 56px; min-height: 50px; padding: 0 !important; justify-content: center; }
+.lj-ck-avancar { flex: 1; min-height: 50px; font-size: 17px; }
+.lj-ck-erro { margin-top: 14px; padding: 10px 12px; border-radius: 6px; background: #fdeeee; }
+.lj-ck-carregando { text-align: center; padding: 60px 0; }
+
+/* Opções de entrega e pagamento */
+.lj-opcoes { display: flex; flex-direction: column; gap: 12px; }
+.lj-opcao { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 16px 18px; border: 1px solid var(--linha); border-radius: 10px; background: #fff; cursor: pointer; transition: border-color .15s, background .15s; }
+.lj-opcao.is-on { border-color: var(--ouro-500); background: #fffaf0; box-shadow: 0 0 0 1px var(--ouro-500) inset; }
+.lj-opcao input { width: 20px; height: 20px; accent-color: var(--vinho-700); }
+.lj-opcao__ico { width: 32px; height: 28px; color: var(--ouro-icone); }
+.lj-opcao__ico--pix { color: #32bcad; }
+.lj-opcao__txt { display: flex; flex-direction: column; gap: 2px; }
+.lj-opcao__txt strong { font-size: 16px; }
+.lj-opcao__txt small { font-size: 14px; color: var(--texto-2); }
+.lj-opcao b { font-size: 17px; }
+.lj-opcao__parcelas { margin-top: 8px; height: 40px; max-width: 280px; padding: 0 10px; border: 1px solid #cdbdb6; border-radius: 6px; background: #fff; }
+.lj-selo-mini { font-style: normal; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 20px; background: #f6e7c4; color: #7a5310; white-space: nowrap; }
+.lj-ck-faixa { display: flex; gap: 14px; align-items: center; margin-top: 14px; padding: 14px 18px; border-radius: 10px; background: var(--creme-100); font-size: 14px; color: var(--texto-2); }
+.lj-ck-faixa .lj-icon { width: 34px; height: 30px; color: var(--ouro-icone); }
+.lj-ck-faixa span { display: flex; flex-direction: column; }
+.lj-ck-faixa strong { font-size: 16px; color: var(--texto); }
+.lj-ck-faixa--verde { background: #eef6e6; }
+.lj-ck-faixa--verde .lj-icon, .lj-ck-faixa--verde strong { color: var(--verde); }
+
+/* Resumo */
+.lj-ck-resumo__itens { display: flex; flex-direction: column; margin-bottom: 14px; }
+.lj-ck-resumo__itens li { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.lj-ck-resumo__itens img, .lj-ck-resumo__sem { width: 60px; height: 52px; border-radius: 6px; object-fit: cover; background: #f2ece8; }
+.lj-ck-resumo__itens span { display: flex; flex-direction: column; font-size: 14px; }
+.lj-ck-resumo__itens strong { font-weight: 700; }
+.lj-ck-resumo__itens small { color: var(--texto-2); }
+.lj-ck-resumo__itens b { font-size: 15px; }
+.lj-ck-totais { display: grid; grid-template-columns: 1fr auto; gap: 8px; font-size: 15px; }
+.lj-ck-totais dd { text-align: right; font-weight: 600; }
+.lj-ck-total { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: var(--creme-200); font-size: 22px; font-weight: 800; color: #5a0c25; }
+.lj-ck-selos { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; padding-left: 20px; font-size: 14px; }
+.lj-ck-selos li { display: flex; align-items: center; gap: 12px; }
+.lj-ck-selos .lj-icon { width: 22px; height: 22px; color: var(--ouro-icone); }
+.lj-ck-info { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--linha); font-size: 14px; }
+.lj-ck-info > .lj-icon { width: 22px; height: 22px; color: var(--ouro-icone); margin-top: 2px; }
+.lj-ck-info strong { display: flex; gap: 10px; align-items: baseline; font-size: 15px; }
+.lj-ck-info .lj-link { font-size: 13px; font-weight: 600; }
+.lj-ck-info p { color: var(--texto-2); }
+
+/* Confirmação */
+.lj-sucesso { max-width: 560px; margin: 10px auto 0; padding: 36px 32px; text-align: center; background: #fff; border: 1px solid var(--linha); border-radius: 14px; box-shadow: 0 6px 24px rgba(80, 30, 30, .08); display: flex; flex-direction: column; align-items: center; gap: 14px; position: relative; }
+.lj-sucesso::before { content: ""; position: absolute; inset: 0; border-radius: 14px; padding: 2px; background: linear-gradient(135deg, #f0c56f, transparent 30%, transparent 70%, #d9a04a); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+.lj-sucesso__ico { width: 84px !important; height: 84px !important; color: #fff; background: radial-gradient(circle at 35% 30%, #5bbf5f, #2f7d32); border-radius: 50%; padding: 14px; box-shadow: 0 0 0 6px #e6f2dd; }
+.lj-sucesso h1 { font-family: var(--serif); font-size: 40px; line-height: 1.05; color: #5a0c25; }
+.lj-sucesso p { color: var(--texto-2); }
+.lj-sucesso__numero { display: flex; align-items: center; gap: 14px; padding: 12px 26px; border: 1px solid #ecd9b5; border-radius: 10px; background: #fffaf0; }
+.lj-sucesso__numero .lj-icon { width: 34px; height: 34px; color: var(--ouro-icone); }
+.lj-sucesso__numero span { display: flex; flex-direction: column; text-align: left; font-size: 14px; }
+.lj-sucesso__numero strong { font-size: 24px; color: #3e0f1c; }
+.lj-sucesso__pagar { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 12px 16px; border-radius: 8px; background: var(--creme-100); font-size: 15px; }
+.lj-sucesso__pagar small { color: var(--texto-2); }
+.lj-sucesso__acoes { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 6px; }
+.lj-sucesso__acoes > * { min-height: 48px; font-size: 16px; justify-content: center; }
+.lj-btn-whats { display: inline-flex; align-items: center; gap: 10px; padding: 0 20px; border-radius: var(--raio); background: #25d366; color: #fff !important; font-weight: 800; }
+.lj-btn-whats .lj-icon { width: 22px; height: 22px; }
+
+/* Acompanhar pedido */
+.lj-rastreio { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; padding: 18px; background: #fff; border: 1px solid var(--linha); border-radius: 10px; }
+.lj-rastreio .lj-btn-vinho { min-height: 44px; }
+.lj-rastreio__pedido { margin-top: 18px; padding: 20px; background: #fff; border: 1px solid var(--linha); border-radius: 10px; display: flex; flex-direction: column; gap: 12px; }
+.lj-rastreio__topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.lj-rastreio__topo span { display: flex; flex-direction: column; }
+.lj-rastreio__topo strong { font-size: 20px; }
+.lj-rastreio__topo small { color: var(--texto-2); }
+.lj-status { font-style: normal; font-weight: 800; font-size: 14px; padding: 4px 12px; border-radius: 20px; background: #f6e7c4; color: #7a5310; }
+.lj-status--pago, .lj-status--em_separacao, .lj-status--enviado, .lj-status--entregue { background: #e6f2dd; color: var(--verde); }
+.lj-status--cancelado, .lj-status--expirado { background: #f3e3e3; color: #8a2a2a; }
+.lj-rastreio__codigo a { text-decoration: underline; margin-left: 6px; }
+.lj-rastreio__end { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--texto-2); }
+.lj-rastreio__end .lj-icon { width: 18px; height: 18px; color: var(--ouro-icone); }
+
+@media (max-width: 1180px) {
+  .lj-presente { grid-template-columns: 90px minmax(0, 1fr) auto auto; }
+  .lj-presente img { width: 90px; height: 64px; }
+  .lj-presente__ico { display: none; }
+}
+@media (max-width: 900px) {
+  .lj-ck-grade { grid-template-columns: minmax(0, 1fr); }
+  .lj-ck-resumo { position: static; }
+  .lj-ck-resumo .lj-ck-selos { display: none; }
+}
+@media (max-width: 640px) {
+  .lj-ck-cab__seguro span { display: none; }
+  .lj-ck-cab .lj-logo__ico { width: 46px; height: 36px; }
+  .lj-ck-cab .lj-logo__a { font-size: 24px; }
+  .lj-ck-cab .lj-logo__b { font-size: 20px; }
+  .lj-passos__nome { font-size: 11px; }
+  .lj-ck-cartao, .lj-ck-resumo { padding: 18px 16px; }
+  .lj-ck-cartao__titulo { font-size: 26px; }
+  .lj-ck-campos--2 { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .lj-opcao { grid-template-columns: auto minmax(0, 1fr) auto; padding: 14px; }
+  .lj-opcao__ico { display: none; }
+  .lj-opcao .lj-selo-mini { grid-column: 2 / -1; justify-self: start; }
+  .lj-presente { grid-template-columns: 64px minmax(0, 1fr) auto; padding: 12px; gap: 12px; }
+  .lj-presente img { width: 64px; height: 56px; }
+  .lj-presente b { grid-column: 2; font-size: 17px; }
+  .lj-presente input { grid-column: 3; grid-row: 1 / span 2; }
+  .lj-rastreio { grid-template-columns: 1fr; }
+  .lj-carrinho__cab h1 { flex-wrap: wrap; gap: 4px 10px; font-size: 26px !important; }
+  .lj-carrinho__cab h1 .lj-icon { width: 30px !important; height: 28px !important; }
+  .lj-carrinho__cab h1 small { font-size: 14px; }
+  .lj-item__nome { font-size: 15px; }
+  .lj-item__info strong { font-size: 18px; }
+  .lj-item__sub span { font-size: 12px; }
+  .lj-item__sub strong { font-size: 17px; white-space: nowrap; }
+  .lj-sucesso { padding: 28px 18px; }
+  .lj-sucesso h1 { font-size: 32px; }
+}

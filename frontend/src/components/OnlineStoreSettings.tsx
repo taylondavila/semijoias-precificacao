@@ -84,6 +84,33 @@ export default function OnlineStoreSettings() {
             <Field label="Prazo de entrega (texto)" error={fieldError(err, 'config.delivery_estimate')}><Input value={c.delivery_estimate ?? ''} onChange={(e) => setC({ delivery_estimate: e.target.value })} /></Field>
             <Field label="Garantia padrão" error={fieldError(err, 'config.warranty')}><Input value={c.warranty ?? ''} onChange={(e) => setC({ warranty: e.target.value })} /></Field>
           </div>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            <Field label="Embalagem para presente" hint="Em branco, não oferece" error={fieldError(err, 'config.gift_wrap_price')}>
+              <NumInput prefix="R$" value={c.gift_wrap_price ?? ''} onChange={(v) => setC({ gift_wrap_price: v || null })} />
+            </Field>
+            <Field label="Desconto no Pix" error={fieldError(err, 'config.pix_discount_pct')}>
+              <NumInput suffix="%" value={c.pix_discount_pct ?? ''} onChange={(v) => setC({ pix_discount_pct: v || '0' })} />
+            </Field>
+            <Field label="Reserva do pedido sem pagamento" hint="Depois disso o pedido expira e as peças voltam a ficar disponíveis" error={fieldError(err, 'config.order_expiry_hours')}>
+              <NumInput suffix="horas" value={String(c.order_expiry_hours ?? '')} onChange={(v) => setC({ order_expiry_hours: Number(v) || null })} />
+            </Field>
+            <div className="sm:col-span-2">
+              <span className="label">Formas de pagamento aceitas</span>
+              <div className="flex flex-wrap gap-x-6 gap-y-2 pt-1">
+                {([['pix', 'Pix'], ['cartao', 'Cartão de crédito'], ['boleto', 'Boleto']] as const).map(([k, l]) => (
+                  <Toggle key={k} checked={c.payment_methods.includes(k)} label={l}
+                    onChange={(v) => setC({ payment_methods: v ? [...c.payment_methods, k] : c.payment_methods.filter((m) => m !== k) })} />
+                ))}
+              </div>
+              {fieldError(err, 'config.payment_methods') && <p className="mt-1 text-xs text-red-700">Escolha pelo menos uma forma de pagamento.</p>}
+            </div>
+            <Field label="Prefixo do número do pedido" hint="Ex.: LUXO gera LUXO-10001" error={fieldError(err, 'config.order_prefix')}>
+              <Input value={c.order_prefix ?? ''} maxLength={10} onChange={(e) => setC({ order_prefix: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} />
+            </Field>
+            <Field label="Mensagem após o pedido" className="sm:col-span-3" hint="Aparece na confirmação enquanto o pagamento online não está conectado" error={fieldError(err, 'config.payment_instructions')}>
+              <Input value={c.payment_instructions ?? ''} maxLength={300} onChange={(e) => setC({ payment_instructions: e.target.value })} />
+            </Field>
+          </div>
           <div className="mt-3">
             <span className="label">Opções de frete</span>
             <p className="mb-2 text-xs text-muted">Valores fixos por enquanto. O cálculo pelos Correios ou transportadora entra quando a conta for conectada.</p>

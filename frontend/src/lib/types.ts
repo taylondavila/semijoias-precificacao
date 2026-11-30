@@ -50,6 +50,12 @@ export interface StoreConfigAdmin {
   whatsapp: string | null; whatsapp_message: string | null; free_shipping_min: Dec | null; max_installments: number; min_installment: Dec | null;
   delivery_estimate: string | null; dispatch_time: string | null; shipping_options: ShippingOption[]; warranty: string | null;
   contact_email: string | null; instagram: string | null;
+  gift_wrap_price: Dec | null; pix_discount_pct: Dec | null; payment_methods: ('pix' | 'cartao' | 'boleto')[]; order_prefix: string | null;
+  order_expiry_hours: number | null; payment_instructions: string | null;
+}
+export interface Coupon {
+  id: number; code: string; type: 'percentual' | 'fixo'; value: Dec; min_subtotal: Dec | null; starts_at: string | null; ends_at: string | null;
+  max_uses: number | null; used_count: number; active: boolean;
 }
 export interface StoreSettingsAdmin { store_enabled: boolean; config: StoreConfigAdmin }
 

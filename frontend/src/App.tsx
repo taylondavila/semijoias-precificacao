@@ -14,6 +14,7 @@ import Stock from './pages/Stock';
 import PriceTable from './pages/PriceTable';
 import Reports from './pages/Reports';
 import SettingsPage from './pages/Settings';
+import Orders from './pages/Orders';
 
 const StoreApp = lazy(() => import('./store/StoreApp'));
 
@@ -46,6 +47,7 @@ function Admin() {
         <Route path="calculadora" element={<CalculatorPage />} />
         <Route path="estoque" element={<Stock />} />
         <Route path="precos" element={<PriceTable />} />
+        <Route path="pedidos" element={<Orders />} />
         <Route path="relatorios" element={<Reports />} />
         <Route path="configuracoes" element={<SettingsPage />} />
         <Route path="*" element={<Dashboard />} />

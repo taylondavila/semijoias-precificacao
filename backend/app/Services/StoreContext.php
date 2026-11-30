@@ -41,6 +41,12 @@ class StoreContext
         'warranty' => 'Garantia de 6 meses contra defeitos de fabricação.',
         'contact_email' => null,
         'instagram' => null,
+        'gift_wrap_price' => '5.90',
+        'pix_discount_pct' => '5',
+        'payment_methods' => ['pix', 'cartao', 'boleto'],
+        'order_prefix' => 'PED',
+        'order_expiry_hours' => 48,
+        'payment_instructions' => 'Em instantes enviaremos o link de pagamento pelo WhatsApp e por e-mail.',
     ];
 
     private bool $loaded = false;

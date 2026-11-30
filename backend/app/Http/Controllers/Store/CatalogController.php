@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Store;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\Store\Checkout;
+use App\Services\Store\Reservations;
 use App\Services\StoreContext;
 use App\Support\Pricing;
 use App\Support\StorePrice;
@@ -20,7 +22,7 @@ class CatalogController extends Controller
 {
     private const PER_PAGE = 24;
 
-    public function __construct(private StoreContext $store) {}
+    public function __construct(private StoreContext $store, private Reservations $reservations, private Checkout $checkout) {}
 
     /** Configuração pública: nome, faixa promocional, banner, WhatsApp e categorias. */
     public function config()
@@ -43,6 +45,9 @@ class CatalogController extends Controller
             'warranty' => $cfg['warranty'],
             'contact_email' => $cfg['contact_email'],
             'instagram' => $cfg['instagram'],
+            'pix_discount_pct' => (string) Pricing::d($cfg['pix_discount_pct'] ?? 0)->strippedOfTrailingZeros(),
+            'gift_wrap_price' => filled($cfg['gift_wrap_price']) && (float) $cfg['gift_wrap_price'] > 0 ? (string) Pricing::d($cfg['gift_wrap_price'])->toScale(2) : null,
+            'payment_methods' => $this->checkout->paymentMethods(),
             'categories' => $this->categories($ownerId),
         ];
     }
@@ -61,7 +66,7 @@ class CatalogController extends Controller
         ];
         $out = [];
         foreach ($sections as $key => $q) {
-            $out[$key] = $q->limit(12)->get()->map(fn ($p) => $this->card($p))->all();
+            $out[$key] = $this->primed($q->limit(12)->get())->map(fn ($p) => $this->card($p))->all();
         }
         // Sem destaques marcados ainda: mostra os mais recentes para a vitrine não ficar vazia.
         if (! $out['featured']) {
@@ -121,7 +126,7 @@ class CatalogController extends Controller
             ->values()->all();
 
         return [
-            'data' => collect($page->items())->map(fn ($p) => $this->card($p))->all(),
+            'data' => $this->primed(collect($page->items()))->map(fn ($p) => $this->card($p))->all(),
             'total' => $page->total(),
             'current_page' => $page->currentPage(),
             'last_page' => $page->lastPage(),
@@ -176,6 +181,7 @@ class CatalogController extends Controller
         $related = $this->visible()->where('products.id', '!=', $p->id)
             ->when($p->category_id, fn ($q) => $q->where('products.category_id', $p->category_id))
             ->orderByDesc('products.sold_count')->orderByDesc('products.published_at')->limit(6)->get();
+        $this->primed($related->concat([$p]));
 
         $cfg = $this->store->config();
 
@@ -205,25 +211,9 @@ class CatalogController extends Controller
             'subtotal' => ['nullable', 'numeric', 'min:0'],
         ]);
         $this->store->ownerId();
-        $cfg = $this->store->config();
-        $subtotal = Pricing::d($data['subtotal'] ?? 0);
-        $freeMin = filled($cfg['free_shipping_min']) ? Pricing::d($cfg['free_shipping_min']) : null;
-        $free = $freeMin !== null && $freeMin->isPositive() && $subtotal->isGreaterThanOrEqualTo($freeMin);
+        $opts = $this->checkout->shippingOptions(Pricing::d($data['subtotal'] ?? 0));
 
-        $options = collect($cfg['shipping_options'] ?? [])->values()->map(fn ($o, $i) => [
-            'id' => 'opcao-'.($i + 1),
-            'name' => $o['name'],
-            'days' => $o['days'] ?? null,
-            'price' => $free && $i === 0 ? '0.00' : (string) Pricing::d($o['price'] ?? 0)->toScale(2),
-            'free' => $free && $i === 0,
-        ])->all();
-
-        return [
-            'cep' => preg_replace('/\D/', '', $data['cep']),
-            'options' => $options,
-            'free_shipping_min' => $freeMin ? (string) $freeMin->toScale(2) : null,
-            'remaining_for_free' => $freeMin && ! $free ? (string) $freeMin->minus($subtotal)->toScale(2) : null,
-        ];
+        return ['cep' => preg_replace('/\D/', '', $data['cep']), ...$opts];
     }
 
     /** Produtos publicados da dona da loja, com preço válido. */
@@ -255,7 +245,7 @@ class CatalogController extends Controller
     private function card(Product $p): array
     {
         $cfg = $this->store->config();
-        $stock = (int) floor((float) $p->stock_qty);
+        $stock = (int) floor((float) $p->stock_qty) - $this->reservations->of($p->id);
         $available = $stock > 0 || $p->allow_preorder;
         $images = $this->images($p);
 
@@ -274,6 +264,15 @@ class CatalogController extends Controller
             'featured' => $p->featured,
             'is_new' => $p->published_at !== null && $p->published_at->gt(now()->subDays(45)),
         ];
+    }
+
+    /** Carrega de uma vez o estoque reservado dos produtos da lista. */
+    private function primed(\Illuminate\Support\Collection $items): \Illuminate\Support\Collection
+    {
+        $this->reservations->forget();
+        $this->reservations->for($items->pluck('id'));
+
+        return $items;
     }
 
     private function images(Product $p): array

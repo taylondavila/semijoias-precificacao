@@ -14,6 +14,10 @@ Route::prefix('store')->middleware('throttle:180,1')->group(function () {
     Route::get('/products', [Store\CatalogController::class, 'products']);
     Route::get('/products/{slug}', [Store\CatalogController::class, 'show']);
     Route::post('/shipping', [Store\CatalogController::class, 'shipping']);
+    Route::post('/cart', [Store\CheckoutController::class, 'quote']);
+    Route::post('/orders', [Store\CheckoutController::class, 'place'])->middleware('throttle:10,1');
+    Route::post('/orders/lookup', [Store\CheckoutController::class, 'lookup'])->middleware('throttle:20,1');
+    Route::get('/orders/{number}', [Store\CheckoutController::class, 'show']);
 });
 
 Route::middleware('auth:sanctum')->group(function () {
@@ -23,6 +27,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('categories', Api\CategoryController::class)->parameters(['categories' => 'id']);
     Route::apiResource('units', Api\UnitController::class)->parameters(['units' => 'id']);
     Route::apiResource('suppliers', Api\SupplierController::class)->parameters(['suppliers' => 'id']);
+    Route::apiResource('coupons', Api\CouponController::class)->parameters(['coupons' => 'id']);
+    Route::get('/orders', [Api\OrderController::class, 'index']);
+    Route::get('/orders/{order}', [Api\OrderController::class, 'show']);
+    Route::put('/orders/{order}/status', [Api\OrderController::class, 'status']);
     Route::apiResource('expenses', Api\ExpenseController::class)->parameters(['expenses' => 'id']);
 
     Route::apiResource('materials', Api\MaterialController::class);
