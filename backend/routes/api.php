@@ -15,10 +15,26 @@ Route::prefix('store')->middleware('throttle:store')->group(function () {
     Route::get('/products/{slug}', [Store\CatalogController::class, 'show']);
     Route::post('/shipping', [Store\CatalogController::class, 'shipping']);
     Route::post('/cart', [Store\CheckoutController::class, 'quote']);
-    Route::post('/orders', [Store\CheckoutController::class, 'place'])->middleware('throttle:store-orders');
+    Route::post('/orders', [Store\CheckoutController::class, 'place'])->middleware(['throttle:store-orders', 'customer:optional']);
     Route::post('/orders/lookup', [Store\CheckoutController::class, 'lookup'])->middleware('throttle:store-lookup');
     Route::get('/orders/{number}', [Store\CheckoutController::class, 'show']);
     Route::post('/orders/{number}/pay', [Store\CheckoutController::class, 'pay'])->middleware('throttle:store-orders');
+
+    // Conta da cliente (token próprio, separado do painel).
+    Route::post('/account/register', [Store\AccountController::class, 'register'])->middleware('throttle:store-auth');
+    Route::post('/account/login', [Store\AccountController::class, 'login'])->middleware('throttle:store-auth');
+    Route::prefix('account')->middleware('customer')->group(function () {
+        Route::get('/', [Store\AccountController::class, 'me']);
+        Route::put('/', [Store\AccountController::class, 'update']);
+        Route::post('/delete', [Store\AccountController::class, 'destroy'])->middleware('throttle:store-auth');
+        Route::put('/password', [Store\AccountController::class, 'password'])->middleware('throttle:store-auth');
+        Route::post('/logout', [Store\AccountController::class, 'logout']);
+        Route::get('/orders', [Store\AccountController::class, 'orders']);
+        Route::get('/orders/{number}', [Store\AccountController::class, 'order']);
+        Route::post('/addresses', [Store\AccountController::class, 'storeAddress']);
+        Route::put('/addresses/{id}', [Store\AccountController::class, 'updateAddress'])->whereNumber('id');
+        Route::delete('/addresses/{id}', [Store\AccountController::class, 'destroyAddress'])->whereNumber('id');
+    });
 });
 
 // Avisos do Mercado Pago (fora do limite da loja)
@@ -36,6 +52,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/orders/{order}', [Api\OrderController::class, 'show']);
     Route::put('/orders/{order}/status', [Api\OrderController::class, 'status']);
     Route::post('/orders/{order}/sync-payment', [Api\OrderController::class, 'syncPayment']);
+    Route::get('/customers', [Api\CustomerController::class, 'index']);
+    Route::get('/customers/{id}', [Api\CustomerController::class, 'show'])->whereNumber('id');
     Route::apiResource('expenses', Api\ExpenseController::class)->parameters(['expenses' => 'id']);
 
     Route::apiResource('materials', Api\MaterialController::class);

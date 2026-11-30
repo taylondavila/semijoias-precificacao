@@ -38,6 +38,11 @@ class Order extends Model
 
     protected $appends = ['status_label', 'payment_label'];
 
+    public function customer(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);

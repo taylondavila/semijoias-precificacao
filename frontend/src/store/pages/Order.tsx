@@ -7,11 +7,12 @@ import { brl, maskCep, whatsappLink } from '../format';
 import { useSeo } from '../seo';
 import { ApiError } from '../../lib/api';
 import { CheckoutHeader } from './Checkout';
+import { useCustomer } from '../account';
 
-const dateBR = (iso: string) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+export const dateBR = (iso: string) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
 /** Bloco de pagamento: QR Code do Pix, boleto, cartão ou nova tentativa. */
-function PaymentBox({ o, token, onUpdate }: { o: PublicOrder; token: string; onUpdate: (o: PublicOrder) => void }) {
+export function PaymentBox({ o, token, onUpdate }: { o: PublicOrder; token: string; onUpdate: (o: PublicOrder) => void }) {
   const [copied, setCopied] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -88,6 +89,48 @@ function PaymentBox({ o, token, onUpdate }: { o: PublicOrder; token: string; onU
   return null;
 }
 
+/** Depois da compra sem cadastro: criar senha e já ficar com o pedido na conta. */
+function CreateAccountBox({ o, token }: { o: PublicOrder; token: string }) {
+  const { customer, register } = useCustomer();
+  const [pw, setPw] = useState('');
+  const [pw2, setPw2] = useState('');
+  const [err, setErr] = useState('');
+  const [exists, setExists] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  if (done) return <div className="lj-pago"><Icon name="check-circle" /> <span><strong>Conta criada!</strong>Este pedido já está em <Link to="/loja/conta">Minha Conta</Link>.</span></div>;
+  if (customer) return null;
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setErr('');
+    if (pw.length < 8 || !/[a-zA-Z]/.test(pw) || !/\d/.test(pw)) return setErr('Use pelo menos 8 caracteres, com letras e números.');
+    if (pw !== pw2) return setErr('As senhas não conferem.');
+    setBusy(true);
+    try {
+      await register({ name: o.customer.name, email: o.customer.email, password: pw, password_confirmation: pw2, order_number: o.number, order_token: token });
+      setDone(true);
+    } catch (ex) {
+      if (ex instanceof ApiError && ex.first('email')) setExists(true);
+      else setErr(ex instanceof ApiError ? ex.first('password') ?? ex.first('name') ?? ex.message : 'Não foi possível agora.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (exists) return <p className="lj-ck-conta">Você já tem conta com <strong>{o.customer.email}</strong>. <Link to="/loja/conta">Entre</Link> para ver seus pedidos.</p>;
+  return (
+    <form className="lj-criar-conta" onSubmit={submit} noValidate>
+      <strong>Crie uma senha e acompanhe tudo em Minha Conta</strong>
+      <small>Usamos o nome e o e-mail deste pedido ({o.customer.email}). Na próxima compra, seus dados já vêm preenchidos.</small>
+      <div>
+        <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Crie uma senha" autoComplete="new-password" aria-label="Senha" />
+        <input type="password" value={pw2} onChange={(e) => setPw2(e.target.value)} placeholder="Repita a senha" autoComplete="new-password" aria-label="Confirme a senha" />
+        <button className="lj-btn-contorno" disabled={busy || !pw}>{busy ? 'Criando…' : 'Criar conta'}</button>
+      </div>
+      {err && <p className="lj-erro">{err}</p>}
+    </form>
+  );
+}
+
 /** Tela final do checkout: pedido criado, pagamento e próximos passos. */
 export function OrderSuccess() {
   const { numero = '' } = useParams();
@@ -135,7 +178,7 @@ export function OrderSuccess() {
                 {o.expires_at && <small>A reserva das peças vale até {dateBR(o.expires_at)}.</small>}
               </div>
             )}
-            <p>Você receberá a confirmação no e-mail <strong>{o.customer.email}</strong>.</p>
+            <CreateAccountBox o={o} token={token} />
             <div className="lj-sucesso__acoes">
               {wa && !o.payment && <a href={wa} className="lj-btn-whats" target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" /> Combinar pagamento pelo WhatsApp</a>}
               <Link to={`/loja/rastreio?numero=${encodeURIComponent(o.number)}&email=${encodeURIComponent(o.customer.email)}`} className="lj-btn-vinho"><Icon name="box" /> Acompanhar Pedido</Link>
@@ -149,7 +192,7 @@ export function OrderSuccess() {
   );
 }
 
-function OrderDetails({ o }: { o: PublicOrder }) {
+export function OrderDetails({ o }: { o: PublicOrder }) {
   return (
     <div className="lj-rastreio__pedido">
       <div className="lj-rastreio__topo">

@@ -12,7 +12,7 @@ export interface AdminOrder {
   cep: string; street: string; address_number: string; complement: string | null; district: string; city: string; state: string;
   shipping_method: string; shipping_days: string | null; subtotal: string; discount: string; coupon_code: string | null; shipping_price: string;
   gift_wrap: boolean; gift_wrap_price: string; payment_method: string; payment_label: string; payment_discount: string; total: string;
-  installments: number; tracking_code: string | null; admin_notes: string | null; items_count?: number;
+  customer_id: number | null; installments: number; tracking_code: string | null; admin_notes: string | null; items_count?: number;
   payment_provider: string | null; payment_id: string | null; payment_status: string | null; payment_status_detail: string | null;
   items?: { id: number; name: string; sku: string; image: string | null; quantity: number; unit_price: string; total: string; preorder: boolean }[];
 }
@@ -57,6 +57,7 @@ function OrderModal({ id, onClose }: { id: number; onClose: () => void }) {
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={tone(o.status)}>{o.status_label}</Badge>
             <span className="text-muted">feito em {dt(o.created_at)}</span>
+            {o.customer_id && <Badge tone="good">Cliente com conta</Badge>}
             {o.status === 'aguardando_pagamento' && o.expires_at && <span className="text-muted">· reserva até {dt(o.expires_at)}</span>}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">

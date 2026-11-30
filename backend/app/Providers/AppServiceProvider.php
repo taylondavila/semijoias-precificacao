@@ -2,10 +2,12 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,5 +31,9 @@ class AppServiceProvider extends ServiceProvider
         $limit('store-orders', 10);
         $limit('store-lookup', 20);
         $limit('webhooks', 600);
+        $limit('store-auth', 10);
+
+        // Token de cliente da loja nunca abre o painel (auth:sanctum é só para usuários do sistema).
+        Sanctum::authenticateAccessTokensUsing(fn ($token, bool $isValid) => $isValid && $token->tokenable_type === User::class);
     }
 }

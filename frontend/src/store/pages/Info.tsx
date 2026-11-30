@@ -98,16 +98,6 @@ export function Terms() {
   );
 }
 
-export function Account() {
-  return (
-    <Page title="Minha Conta">
-      <p>A área do cliente, com cadastro, pedidos, endereços e rastreamento, está sendo finalizada e chega nas próximas atualizações da loja.</p>
-      <p>Enquanto isso, seus favoritos e seu carrinho ficam salvos neste navegador.</p>
-      <p><Link to="/loja/favoritos" className="lj-btn-vinho">Ver meus favoritos</Link></p>
-    </Page>
-  );
-}
-
 export function NotFound() {
   return (
     <div className="lj-vazio lj-vazio--pagina">
