@@ -7,6 +7,8 @@ import { EXPENSE_TYPES, type Coupon, type Settings } from '../lib/types';
 import { useQuery } from '@tanstack/react-query';
 import { formatBRL, formatPct, type MetodoLucro } from '../lib/pricing';
 import OnlineStoreSettings from '../components/OnlineStoreSettings';
+import { DraftNotice } from '../components/DraftNotice';
+import { loadDraft, useAutosave } from '../lib/draft';
 import { Badge, Card, Empty, ErrorBox, Field, Input, Modal, NumInput, PageHeader, Select, Spinner, Toggle, fieldError } from '../components/ui';
 
 /** Data (AAAA-MM-DD) no horário de Brasília. */
@@ -17,20 +19,29 @@ function StoreSettings() {
   const { data } = useSettings();
   const [f, setF] = useState<Settings | null>(null);
   const [saved, setSaved] = useState(false);
-  useEffect(() => { if (data && !f) setF(data); }, [data, f]);
+  const [restoredAt, setRestoredAt] = useState<number | null>(null);
+  const autosave = useAutosave('configuracoes', f, data ?? null);
+  useEffect(() => {
+    if (!data || f) return;
+    const d = loadDraft<Partial<Settings>>('configuracoes');
+    setF(d ? { ...data, ...d.data, logo_url: data.logo_url } : data);
+    setRestoredAt(d?.savedAt ?? null);
+  }, [data, f]);
+  const discardDraft = () => { autosave.clear(); setRestoredAt(null); if (data) setF(data); };
   const save = useMutation({
     mutationFn: () => api.put<Settings>('/settings', f),
-    onSuccess: (s) => { qc.setQueryData(['settings'], s); setSaved(true); setTimeout(() => setSaved(false), 2000); },
+    onSuccess: (s) => { autosave.clear(); qc.setQueryData(['settings'], s); setF(s); setRestoredAt(null); setSaved(true); setTimeout(() => setSaved(false), 2000); },
   });
   const logo = useMutation({
     mutationFn: (file: File) => api.upload<Settings>('/settings/logo', 'logo', file),
-    onSuccess: (s) => qc.setQueryData(['settings'], s),
+    onSuccess: (s) => { qc.setQueryData(['settings'], s); setF((cur) => (cur ? { ...cur, logo_url: s.logo_url } : cur)); },
   });
   if (!f) return <Spinner />;
   const err = save.error;
   return (
     <Card title="Loja e precificação padrão">
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+        <DraftNotice restoredAt={restoredAt} savedAt={null} onDiscard={discardDraft} />
         <div className="flex items-center gap-4">
           {data?.logo_url ? <img src={data.logo_url} alt="Logo" className="size-16 rounded-full object-cover ring-1 ring-gold-300" /> : <div className="size-16 rounded-full bg-sand-50 ring-1 ring-sand-200" />}
           <label className="btn-outline cursor-pointer"><ImagePlus size={16} /> {logo.isPending ? 'Enviando…' : 'Logotipo'}
@@ -50,7 +61,10 @@ function StoreSettings() {
           <Field label="Margem mínima esperada" hint="Usada no relatório de margem abaixo do esperado" error={fieldError(err, 'expected_margin')}><NumInput suffix="%" value={f.expected_margin} onChange={(v) => setF({ ...f, expected_margin: v })} /></Field>
         </div>
         {err && !fieldError(err, 'default_rate') && <ErrorBox error={err} />}
-        <div className="flex justify-end"><button className="btn-primary" disabled={save.isPending}>{saved ? <><Check size={16} /> Salvo</> : 'Salvar'}</button></div>
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <DraftNotice restoredAt={null} savedAt={autosave.savedAt} onDiscard={discardDraft} />
+          <button className="btn-primary" disabled={save.isPending}>{saved ? <><Check size={16} /> Salvo</> : 'Salvar'}</button>
+        </div>
       </form>
     </Card>
   );

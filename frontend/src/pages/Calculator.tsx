@@ -8,23 +8,43 @@ import type { Product } from '../lib/types';
 import { formatBRL, formatPct, tentarCalcularPreco, type MetodoLucro, type ModoDespesa } from '../lib/pricing';
 import { Card, Field, NumInput, PageHeader, Select, Toggle } from '../components/ui';
 import PriceSummary from '../components/PriceSummary';
+import { DraftNotice } from '../components/DraftNotice';
+import { loadDraft, useAutosave } from '../lib/draft';
 
 type Extra = { key: number; name: string; mode: ModoDespesa; value: string };
+type CalcState = {
+  productId: string; cost: string; additional: string; qty: string; method: MetodoLucro | null; rate: string | null;
+  selected: number[]; extras: Extra[]; manual: boolean; manualPrice: string;
+};
+const BLANK: CalcState = { productId: '', cost: '', additional: '', qty: '1', method: null, rate: null, selected: [], extras: [], manual: false, manualPrice: '' };
+const DRAFT_KEY = 'calculadora';
 
 export default function CalculatorPage() {
   const { data: settings } = useSettings();
   const { data: expenses } = useExpenses();
   const { data: products } = useQuery({ queryKey: ['products'], queryFn: () => api.get<Product[]>('/products') });
-  const [productId, setProductId] = useState('');
-  const [cost, setCost] = useState('');
-  const [additional, setAdditional] = useState('');
-  const [qty, setQty] = useState('1');
-  const [method, setMethod] = useState<MetodoLucro | null>(null);
-  const [rate, setRate] = useState<string | null>(null);
-  const [selected, setSelected] = useState<number[]>([]);
-  const [extras, setExtras] = useState<Extra[]>([]);
-  const [manual, setManual] = useState(false);
-  const [manualPrice, setManualPrice] = useState('');
+  // Salvamento automático: a simulação fica guardada no navegador e volta se a página atualizar.
+  const [draft] = useState(() => loadDraft<Partial<CalcState>>(DRAFT_KEY));
+  const init: CalcState = { ...BLANK, ...(draft?.data ?? {}) };
+  const [restoredAt, setRestoredAt] = useState<number | null>(draft?.savedAt ?? null);
+  const [productId, setProductId] = useState(init.productId);
+  const [cost, setCost] = useState(init.cost);
+  const [additional, setAdditional] = useState(init.additional);
+  const [qty, setQty] = useState(init.qty);
+  const [method, setMethod] = useState<MetodoLucro | null>(init.method);
+  const [rate, setRate] = useState<string | null>(init.rate);
+  const [selected, setSelected] = useState<number[]>(init.selected);
+  const [extras, setExtras] = useState<Extra[]>(init.extras);
+  const [manual, setManual] = useState(init.manual);
+  const [manualPrice, setManualPrice] = useState(init.manualPrice);
+  const state = useMemo<CalcState>(() => ({ productId, cost, additional, qty, method, rate, selected, extras, manual, manualPrice }),
+    [productId, cost, additional, qty, method, rate, selected, extras, manual, manualPrice]);
+  const autosave = useAutosave(DRAFT_KEY, state, BLANK);
+  const reset = () => {
+    autosave.clear(); setRestoredAt(null);
+    setProductId(BLANK.productId); setCost(BLANK.cost); setAdditional(BLANK.additional); setQty(BLANK.qty); setMethod(BLANK.method);
+    setRate(BLANK.rate); setSelected(BLANK.selected); setExtras(BLANK.extras); setManual(BLANK.manual); setManualPrice(BLANK.manualPrice);
+  };
 
   const m = method ?? settings?.default_method ?? 'markup';
   const r = rate ?? settings?.default_rate ?? '100';
@@ -63,6 +83,7 @@ export default function CalculatorPage() {
   return (
     <>
       <PageHeader title="Calculadora de precificação" subtitle="Simule preços. Os resultados atualizam automaticamente." />
+      <DraftNotice restoredAt={restoredAt} savedAt={null} onDiscard={reset} restoredText="Recuperamos a sua última simulação." discardLabel="Limpar simulação" className="mb-4" />
       <div className="grid gap-4 lg:grid-cols-[1fr_400px]">
         <div className="min-w-0 space-y-4">
           <Card title="Custos">
@@ -126,6 +147,12 @@ export default function CalculatorPage() {
         <div className="min-w-0 lg:sticky lg:top-6 lg:self-start">
           <Card title="Resultado">
             {result.ok ? <PriceSummary r={result.r} showTotals /> : <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{result.erro}</p>}
+            {autosave.savedAt && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <DraftNotice restoredAt={null} savedAt={autosave.savedAt} onDiscard={reset} />
+                <button type="button" className="text-xs font-medium text-bad hover:underline" onClick={reset}>Limpar simulação</button>
+              </div>
+            )}
           </Card>
         </div>
       </div>
