@@ -12,7 +12,10 @@ export type StoreForm = {
   promo_ends_at: string; material_finish: string; dimensions: string; weight_grams: string; warranty: string; seo_title: string; seo_description: string;
 };
 
-const day = (v?: string | null) => (v ? v.slice(0, 10) : '');
+// Datas da promoção no horário de Brasília; a API guarda em UTC.
+const TZ = 'America/Sao_Paulo';
+const day = (v?: string | null) => (v ? new Date(v).toLocaleDateString('sv-SE', { timeZone: TZ }) : '');
+const brt = (d: string, time: string) => new Date(`${d}T${time}-03:00`).toISOString();
 
 export function storeFormFrom(p?: Product | null): StoreForm {
   return {
@@ -23,12 +26,12 @@ export function storeFormFrom(p?: Product | null): StoreForm {
   };
 }
 
-/** Campos enviados à API. Datas: início às 00:00 e fim às 23:59 do dia escolhido. */
+/** Campos enviados à API. Datas: início às 00:00 e fim às 23:59 do dia escolhido, horário de Brasília. */
 export function storeBody(s: StoreForm) {
   return {
     store_active: s.store_active, featured: s.featured, allow_preorder: s.allow_preorder, slug: s.slug || null,
-    promo_price: s.promo_price || null, promo_starts_at: s.promo_starts_at ? `${s.promo_starts_at} 00:00:00` : null,
-    promo_ends_at: s.promo_ends_at ? `${s.promo_ends_at} 23:59:59` : null, material_finish: s.material_finish || null,
+    promo_price: s.promo_price || null, promo_starts_at: s.promo_starts_at ? brt(s.promo_starts_at, '00:00:00') : null,
+    promo_ends_at: s.promo_ends_at ? brt(s.promo_ends_at, '23:59:59') : null, material_finish: s.material_finish || null,
     dimensions: s.dimensions || null, weight_grams: s.weight_grams || null, warranty: s.warranty || null,
     seo_title: s.seo_title || null, seo_description: s.seo_description || null,
   };
