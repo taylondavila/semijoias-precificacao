@@ -1,0 +1,111 @@
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Check, ExternalLink, Plus, Trash2 } from 'lucide-react';
+import { api } from '../lib/api';
+import type { StoreSettingsAdmin } from '../lib/types';
+import { Card, ErrorBox, Field, Input, NumInput, Spinner, Toggle, fieldError } from './ui';
+
+/** Configurações da loja virtual: faixa de avisos, banner, WhatsApp, frete e parcelamento. */
+export default function OnlineStoreSettings() {
+  const qc = useQueryClient();
+  const { data } = useQuery({ queryKey: ['store-settings'], queryFn: () => api.get<StoreSettingsAdmin>('/settings/store') });
+  const [f, setF] = useState<StoreSettingsAdmin | null>(null);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => { if (data && !f) setF(data); }, [data, f]);
+  const save = useMutation({
+    mutationFn: () => api.put<StoreSettingsAdmin>('/settings/store', f),
+    onSuccess: (s) => { qc.setQueryData(['store-settings'], s); setF(s); setSaved(true); setTimeout(() => setSaved(false), 2000); },
+  });
+  if (!f) return <Spinner />;
+  const c = f.config;
+  const err = save.error;
+  const setC = (patch: Partial<typeof c>) => setF({ ...f, config: { ...c, ...patch } });
+  const setHero = (k: keyof typeof c.hero, v: string) => setC({ hero: { ...c.hero, [k]: v } });
+  const msgs = [0, 1, 2, 3].map((i) => c.promo_messages[i] ?? '');
+  const ship = c.shipping_options;
+  const setShip = (i: number, patch: Partial<(typeof ship)[number]>) => setC({ shipping_options: ship.map((o, j) => (j === i ? { ...o, ...patch } : o)) });
+
+  return (
+    <Card title="Loja virtual" className="xl:col-span-2"
+      actions={<a href="/loja" target="_blank" rel="noreferrer" className="btn-ghost text-sm"><ExternalLink size={15} /> Abrir loja</a>}>
+      <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+        <div className="rounded-lg bg-sand-50 p-3">
+          <Toggle checked={f.store_enabled} onChange={(v) => setF({ ...f, store_enabled: v })} label={<span className="font-medium">Loja virtual ativa (visível em /loja)</span>} />
+          <p className="mt-1 pl-6 text-xs text-muted">Só aparecem os produtos marcados como “Publicar na loja” e com preço calculado. Custo e margem nunca são exibidos.</p>
+        </div>
+
+        <div>
+          <h3 className="mb-2 font-semibold">Faixa de avisos do topo</h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {msgs.map((m, i) => (
+              <Field key={i} label={`Aviso ${i + 1}`} error={fieldError(err, `config.promo_messages.${i}`)}>
+                <Input value={m} maxLength={80} onChange={(e) => { const n = [...msgs]; n[i] = e.target.value; setC({ promo_messages: n }); }} />
+              </Field>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <h3 className="mb-2 font-semibold">Banner principal</h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Título" error={fieldError(err, 'config.hero.title')}><Input value={c.hero.title ?? ''} maxLength={80} onChange={(e) => setHero('title', e.target.value)} /></Field>
+            <Field label="Destaque do título (em dourado)" error={fieldError(err, 'config.hero.highlight')}><Input value={c.hero.highlight ?? ''} maxLength={40} onChange={(e) => setHero('highlight', e.target.value)} /></Field>
+            <Field label="Texto de apoio" className="sm:col-span-2" error={fieldError(err, 'config.hero.subtitle')}><Input value={c.hero.subtitle ?? ''} maxLength={160} onChange={(e) => setHero('subtitle', e.target.value)} /></Field>
+            <Field label="Texto do botão" error={fieldError(err, 'config.hero.button_label')}><Input value={c.hero.button_label ?? ''} maxLength={30} onChange={(e) => setHero('button_label', e.target.value)} /></Field>
+            <Field label="Link do botão" hint="Ex.: /loja/categoria/colares" error={fieldError(err, 'config.hero.button_link')}><Input value={c.hero.button_link ?? ''} onChange={(e) => setHero('button_link', e.target.value)} /></Field>
+          </div>
+        </div>
+
+        <div>
+          <h3 className="mb-2 font-semibold">Atendimento</h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="WhatsApp (com DDD)" hint="Mostra o botão flutuante. Em branco, esconde." error={fieldError(err, 'config.whatsapp')}>
+              <Input value={c.whatsapp ?? ''} inputMode="tel" placeholder="31 99999-8888" onChange={(e) => setC({ whatsapp: e.target.value })} />
+            </Field>
+            <Field label="Mensagem inicial do WhatsApp" error={fieldError(err, 'config.whatsapp_message')}><Input value={c.whatsapp_message ?? ''} onChange={(e) => setC({ whatsapp_message: e.target.value })} /></Field>
+            <Field label="E-mail de contato" error={fieldError(err, 'config.contact_email')}><Input type="email" value={c.contact_email ?? ''} onChange={(e) => setC({ contact_email: e.target.value })} /></Field>
+            <Field label="Instagram" error={fieldError(err, 'config.instagram')}><Input value={c.instagram ?? ''} placeholder="@sualoja" onChange={(e) => setC({ instagram: e.target.value })} /></Field>
+          </div>
+        </div>
+
+        <div>
+          <h3 className="mb-2 font-semibold">Pagamento e entrega</h3>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field label="Frete grátis a partir de" error={fieldError(err, 'config.free_shipping_min')} hint="Em branco, sem frete grátis">
+              <NumInput prefix="R$" value={c.free_shipping_min ?? ''} onChange={(v) => setC({ free_shipping_min: v || null })} />
+            </Field>
+            <Field label="Parcelas sem juros (máx.)" error={fieldError(err, 'config.max_installments')}>
+              <NumInput suffix="x" value={String(c.max_installments ?? '')} onChange={(v) => setC({ max_installments: Number(v) || 1 })} />
+            </Field>
+            <Field label="Parcela mínima" error={fieldError(err, 'config.min_installment')}>
+              <NumInput prefix="R$" value={c.min_installment ?? ''} onChange={(v) => setC({ min_installment: v || null })} />
+            </Field>
+            <Field label="Prazo de envio" error={fieldError(err, 'config.dispatch_time')}><Input value={c.dispatch_time ?? ''} onChange={(e) => setC({ dispatch_time: e.target.value })} /></Field>
+            <Field label="Prazo de entrega (texto)" error={fieldError(err, 'config.delivery_estimate')}><Input value={c.delivery_estimate ?? ''} onChange={(e) => setC({ delivery_estimate: e.target.value })} /></Field>
+            <Field label="Garantia padrão" error={fieldError(err, 'config.warranty')}><Input value={c.warranty ?? ''} onChange={(e) => setC({ warranty: e.target.value })} /></Field>
+          </div>
+          <div className="mt-3">
+            <span className="label">Opções de frete</span>
+            <p className="mb-2 text-xs text-muted">Valores fixos por enquanto. O cálculo pelos Correios ou transportadora entra quando a conta for conectada.</p>
+            <div className="space-y-2">
+              {ship.map((o, i) => (
+                <div key={i} className="grid grid-cols-[1fr_120px_1fr_auto] items-start gap-2">
+                  <Input aria-label="Nome" value={o.name} placeholder="PAC" onChange={(e) => setShip(i, { name: e.target.value })} />
+                  <NumInput aria-label="Valor" prefix="R$" value={o.price} onChange={(v) => setShip(i, { price: v })} />
+                  <Input aria-label="Prazo" value={o.days ?? ''} placeholder="5 a 8 dias úteis" onChange={(e) => setShip(i, { days: e.target.value })} />
+                  <button type="button" className="btn-danger p-2" aria-label="Remover opção" onClick={() => setC({ shipping_options: ship.filter((_, j) => j !== i) })}><Trash2 size={15} /></button>
+                </div>
+              ))}
+            </div>
+            {ship.length < 6 && (
+              <button type="button" className="btn-outline mt-2" onClick={() => setC({ shipping_options: [...ship, { name: '', price: '0', days: '' }] })}><Plus size={16} /> Opção de frete</button>
+            )}
+          </div>
+        </div>
+
+        {err && <ErrorBox error={err} />}
+        <div className="flex justify-end"><button className="btn-primary" disabled={save.isPending}>{saved ? <><Check size={16} /> Salvo</> : 'Salvar loja virtual'}</button></div>
+      </form>
+    </Card>
+  );
+}

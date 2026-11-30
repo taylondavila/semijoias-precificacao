@@ -13,8 +13,8 @@ class AccountSetup
     public function run(User $user): void
     {
         Setting::firstOrCreate(['user_id' => $user->id]);
-        foreach (Category::DEFAULTS as [$name, $type]) {
-            Category::withoutGlobalScopes()->firstOrCreate(['user_id' => $user->id, 'name' => $name], ['type' => $type]);
+        foreach (Category::DEFAULTS as $i => [$name, $type]) {
+            Category::withoutGlobalScopes()->firstOrCreate(['user_id' => $user->id, 'name' => $name], ['type' => $type, 'store_position' => ($i + 1) * 10]);
         }
         foreach (Unit::DEFAULTS as [$name, $abbr]) {
             Unit::withoutGlobalScopes()->firstOrCreate(['user_id' => $user->id, 'abbreviation' => $abbr], ['name' => $name]);

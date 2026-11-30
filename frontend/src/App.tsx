@@ -1,4 +1,5 @@
-import { Route, Routes } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import Layout from './components/Layout';
 import { Spinner } from './components/ui';
 import { useAuth } from './lib/auth';
@@ -14,7 +15,21 @@ import PriceTable from './pages/PriceTable';
 import Reports from './pages/Reports';
 import SettingsPage from './pages/Settings';
 
+const StoreApp = lazy(() => import('./store/StoreApp'));
+
 export default function App() {
+  const { pathname } = useLocation();
+  if (pathname === '/loja' || pathname.startsWith('/loja/')) {
+    return (
+      <Suspense fallback={<Spinner />}>
+        <StoreApp />
+      </Suspense>
+    );
+  }
+  return <Admin />;
+}
+
+function Admin() {
   const { user, loading } = useAuth();
   if (loading) return <Spinner />;
   if (!user) return <Login />;

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Expense;
+use App\Models\PriceHistory;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Services\ProductPricer;
@@ -55,6 +56,20 @@ class ProductController extends Controller
             'components.*.quantity' => ['required', 'numeric', 'gt:0'],
             'expense_ids' => ['nullable', 'array'],
             'expense_ids.*' => [Owned::exists('expenses')],
+            // Loja virtual
+            'slug' => ['nullable', 'string', 'max:160', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('products')->where('user_id', auth()->id())->ignore($id)],
+            'store_active' => ['sometimes', 'boolean'],
+            'featured' => ['sometimes', 'boolean'],
+            'allow_preorder' => ['sometimes', 'boolean'],
+            'promo_price' => ['nullable', 'numeric', 'gt:0', 'max:9999999'],
+            'promo_starts_at' => ['nullable', 'date'],
+            'promo_ends_at' => ['nullable', 'date', 'after_or_equal:promo_starts_at'],
+            'material_finish' => ['nullable', 'string', 'max:200'],
+            'dimensions' => ['nullable', 'string', 'max:200'],
+            'weight_grams' => ['nullable', 'numeric', 'min:0', 'max:99999'],
+            'warranty' => ['nullable', 'string', 'max:255'],
+            'seo_title' => ['nullable', 'string', 'max:160'],
+            'seo_description' => ['nullable', 'string', 'max:320'],
         ];
     }
 
@@ -103,7 +118,9 @@ class ProductController extends Controller
         $this->validateMargin($data, $request);
 
         DB::transaction(function () use ($product, $data) {
+            $oldPromo = $product->promo_price;
             $product->update(collect($data)->except(['components', 'expense_ids'])->all());
+            $this->logPromoChange($product, $oldPromo);
             $this->syncRelations($product, $data);
             $product->unsetRelation('components')->unsetRelation('expenses');
             $this->pricer->refresh($product, 'Produto alterado');
@@ -116,6 +133,9 @@ class ProductController extends Controller
     {
         if ($product->photo_path) {
             Storage::disk('public')->delete($product->photo_path);
+        }
+        foreach ($product->images as $img) {
+            Storage::disk('public')->delete($img->path);
         }
         $product->movements()->delete();
         $product->priceHistories()->delete();
@@ -134,6 +154,60 @@ class ProductController extends Controller
         $product->saveQuietly();
 
         return $product;
+    }
+
+    /** Galeria da loja: envia até 8 fotos por vez. */
+    public function addImages(Request $request, Product $product)
+    {
+        $request->validate([
+            'images' => ['required', 'array', 'min:1', 'max:8'],
+            'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ]);
+        abort_if($product->images()->count() + count($request->file('images')) > 20, 422, 'Limite de 20 fotos por produto.');
+        $next = (int) $product->images()->max('position') + 1;
+        foreach ($request->file('images') as $file) {
+            $product->images()->create(['path' => $file->store('products/gallery', 'public'), 'position' => $next++, 'alt' => $product->name]);
+        }
+
+        return $product->images()->get();
+    }
+
+    public function updateImage(Request $request, Product $product, int $image)
+    {
+        $img = $product->images()->findOrFail($image);
+        $img->update($request->validate([
+            'alt' => ['nullable', 'string', 'max:200'],
+            'position' => ['sometimes', 'integer', 'min:0', 'max:1000'],
+        ]));
+
+        return $product->images()->get();
+    }
+
+    public function deleteImage(Product $product, int $image)
+    {
+        $img = $product->images()->findOrFail($image);
+        Storage::disk('public')->delete($img->path);
+        $img->delete();
+
+        return $product->images()->get();
+    }
+
+    /** Mudança de preço promocional entra no histórico de preços. */
+    private function logPromoChange(Product $product, mixed $old): void
+    {
+        $new = $product->promo_price;
+        $same = ($old === null && $new === null) || ($old !== null && $new !== null && Pricing::d($old)->isEqualTo(Pricing::d($new)));
+        if ($same) {
+            return;
+        }
+        PriceHistory::create([
+            'user_id' => $product->user_id,
+            'item_type' => Product::class,
+            'item_id' => $product->id,
+            'old_price' => $old,
+            'new_price' => $new,
+            'reason' => $new === null ? 'Promoção da loja encerrada' : 'Preço promocional da loja',
+        ]);
     }
 
     public function history(Product $product)
@@ -163,7 +237,7 @@ class ProductController extends Controller
 
     private function full(Product $product): Product
     {
-        $product = $product->fresh(['category', 'supplier', 'expenses', 'components.material.unit']);
+        $product = $product->fresh(['category', 'supplier', 'expenses', 'components.material.unit', 'images']);
         try {
             $product->setAttribute('pricing', Pricing::serialize($this->pricer->compute($product)));
         } catch (\App\Support\PricingException $e) {

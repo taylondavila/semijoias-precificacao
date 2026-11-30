@@ -9,12 +9,13 @@ import { EXPENSE_TYPES, METHODS, type PriceHistory, type Product } from '../lib/
 import { custoComponente, formatBRL, formatNum, formatPct, tentarCalcularPreco, type MetodoLucro } from '../lib/pricing';
 import { Badge, Empty, ErrorBox, Field, Input, Modal, NumInput, PageHeader, Select, Spinner, Toggle, fieldError } from '../components/ui';
 import { FormField, PanelTitle, Thumb, WithIcon } from '../components/kit';
+import { StoreProductPanel, storeBody, storeFormFrom, type StoreForm } from '../components/StoreProductPanel';
 
 type Comp = { key: string; material_id: string; quantity: string };
 type Form = {
   name: string; sku: string; category_id: string; description: string; type: 'montado' | 'revenda'; supplier_id: string;
   pricing_method: MetodoLucro; profit_rate: string; purchase_cost: string; additional_cost: string; manual: boolean; manual_price: string;
-  stock_min: string; notes: string; components: Comp[]; expense_ids: number[];
+  stock_min: string; notes: string; components: Comp[]; expense_ids: number[]; loja: StoreForm;
 };
 let k = 0;
 const newKey = () => `c${++k}`;
@@ -92,7 +93,7 @@ export default function ProductEditor() {
       setF({
         name: '', sku: '', category_id: '', description: '', type: 'montado', supplier_id: '', pricing_method: settings.default_method,
         profit_rate: settings.default_rate, purchase_cost: '', additional_cost: '', manual: false, manual_price: '', stock_min: '', notes: '',
-        components: [{ key: newKey(), material_id: '', quantity: '1' }], expense_ids: expenses.filter((e) => e.is_default).map((e) => e.id),
+        components: [{ key: newKey(), material_id: '', quantity: '1' }], expense_ids: expenses.filter((e) => e.is_default).map((e) => e.id), loja: storeFormFrom(null),
       });
     } else if (product) {
       setF({
@@ -101,7 +102,7 @@ export default function ProductEditor() {
         purchase_cost: product.purchase_cost, additional_cost: product.additional_cost, manual: product.manual_price !== null,
         manual_price: product.manual_price ?? '', stock_min: product.stock_min, notes: product.notes ?? '',
         components: (product.components ?? []).map((c) => ({ key: newKey(), material_id: String(c.material_id), quantity: c.quantity })),
-        expense_ids: (product.expenses ?? []).map((e) => e.id),
+        expense_ids: (product.expenses ?? []).map((e) => e.id), loja: storeFormFrom(product),
       });
     }
   }, [isNew, settings, expenses, product, f]);
@@ -139,7 +140,7 @@ export default function ProductEditor() {
         purchase_cost: f.type === 'revenda' ? f.purchase_cost || 0 : 0, additional_cost: f.additional_cost || 0,
         manual_price: f.manual && f.manual_price !== '' ? f.manual_price : null, stock_min: f.stock_min || 0, notes: f.notes || null,
         components: f.type === 'montado' ? f.components.filter((c) => c.material_id).map((c) => ({ material_id: Number(c.material_id), quantity: c.quantity })) : [],
-        expense_ids: f.expense_ids,
+        expense_ids: f.expense_ids, ...storeBody(f.loja),
       };
       const p = isNew ? await api.post<Product>('/products', body) : await api.put<Product>(`/products/${id}`, body);
       if (photo) await api.upload(`/products/${p.id}/photo`, 'photo', photo);
@@ -310,6 +311,9 @@ export default function ProductEditor() {
               ))}
             </div>
           </section>
+
+          <StoreProductPanel value={f.loja} onChange={(v) => set('loja', v)} error={err} product={isNew ? null : product}
+            salePrice={result?.ok ? result.r.precoUnitario.toFixed(2) : product?.sale_price} />
 
           {!isNew && history && (
             <section className="card p-4 sm:p-5">

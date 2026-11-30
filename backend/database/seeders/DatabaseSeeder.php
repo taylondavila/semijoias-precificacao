@@ -81,5 +81,7 @@ class DatabaseSeeder extends Seeder
             $stock->produce($pulseira->fresh(), 3, false, 'Lote inicial');
             $stock->produce($brinco->fresh(), 6, false, 'Lote inicial');
         }
+
+        $this->call(StoreDemoSeeder::class);
     }
 }

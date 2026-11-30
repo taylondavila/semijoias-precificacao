@@ -3,7 +3,7 @@ import type { TipoCalculo, MetodoLucro, ModoDespesa } from './pricing';
 export type Dec = string; // valores decimais chegam como string da API
 
 export interface User { id: number; name: string; email: string }
-export interface Category { id: number; name: string; type: 'produto' | 'material' | 'ambos' }
+export interface Category { id: number; name: string; type: 'produto' | 'material' | 'ambos'; slug?: string; store_visible?: boolean; store_position?: number }
 export interface Unit { id: number; name: string; abbreviation: string }
 export interface Supplier { id: number; name: string; contact?: string | null; phone?: string | null; email?: string | null; notes?: string | null }
 export interface Expense { id: number; name: string; type: string; mode: ModoDespesa; value: Dec; is_default: boolean }
@@ -34,7 +34,24 @@ export interface Product {
   purchase_cost: Dec; additional_cost: Dec; manual_price: Dec | null; material_cost: Dec; unit_cost: Dec; sale_price: Dec;
   unit_profit: Dec; real_margin: Dec | null; pricing_error: string | null; stock_qty: Dec; stock_min: Dec; notes?: string | null;
   components?: Component[]; expenses?: Expense[]; pricing?: PricingResult | null; components_count?: number;
+  // Loja virtual
+  slug?: string | null; store_active?: boolean; featured?: boolean; allow_preorder?: boolean; promo_price?: Dec | null;
+  promo_starts_at?: string | null; promo_ends_at?: string | null; material_finish?: string | null; dimensions?: string | null;
+  weight_grams?: Dec | number | null; warranty?: string | null; seo_title?: string | null; seo_description?: string | null;
+  images?: ProductImage[];
 }
+
+export interface ProductImage { id: number; url: string; alt: string | null; position: number }
+
+export interface ShippingOption { name: string; price: Dec; days: string | null }
+export interface StoreConfigAdmin {
+  promo_messages: string[];
+  hero: { title: string | null; highlight: string | null; subtitle: string | null; button_label: string | null; button_link: string | null };
+  whatsapp: string | null; whatsapp_message: string | null; free_shipping_min: Dec | null; max_installments: number; min_installment: Dec | null;
+  delivery_estimate: string | null; dispatch_time: string | null; shipping_options: ShippingOption[]; warranty: string | null;
+  contact_email: string | null; instagram: string | null;
+}
+export interface StoreSettingsAdmin { store_enabled: boolean; config: StoreConfigAdmin }
 
 export interface StockMovement {
   id: number; item_type: string; item_id: number; item?: { id: number; name: string; sku?: string } | null; type: string;

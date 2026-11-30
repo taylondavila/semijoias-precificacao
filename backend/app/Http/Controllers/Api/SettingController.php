@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Services\StoreContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -29,6 +30,55 @@ class SettingController extends Controller
         $s->update($data);
 
         return $s;
+    }
+
+    /** Configurações da loja virtual (faixa promocional, banner, WhatsApp, parcelas). */
+    public function store(StoreContext $ctx)
+    {
+        $s = Setting::current();
+
+        return ['store_enabled' => $s->store_enabled, 'config' => $ctx->config($s)];
+    }
+
+    public function updateStore(Request $request, StoreContext $ctx)
+    {
+        $data = $request->validate([
+            'store_enabled' => ['required', 'boolean'],
+            'config' => ['required', 'array'],
+            'config.promo_messages' => ['array', 'max:4'],
+            'config.promo_messages.*' => ['nullable', 'string', 'max:80'],
+            'config.hero' => ['array'],
+            'config.hero.title' => ['nullable', 'string', 'max:80'],
+            'config.hero.highlight' => ['nullable', 'string', 'max:40'],
+            'config.hero.subtitle' => ['nullable', 'string', 'max:160'],
+            'config.hero.button_label' => ['nullable', 'string', 'max:30'],
+            'config.hero.button_link' => ['nullable', 'string', 'max:200', 'regex:#^(/|https://)#'],
+            'config.whatsapp' => ['nullable', 'string', 'regex:/^\+?[0-9 ()-]{10,20}$/'],
+            'config.whatsapp_message' => ['nullable', 'string', 'max:200'],
+            'config.free_shipping_min' => ['nullable', 'numeric', 'min:0'],
+            'config.max_installments' => ['nullable', 'integer', 'min:1', 'max:12'],
+            'config.min_installment' => ['nullable', 'numeric', 'min:0'],
+            'config.delivery_estimate' => ['nullable', 'string', 'max:120'],
+            'config.dispatch_time' => ['nullable', 'string', 'max:60'],
+            'config.shipping_options' => ['array', 'max:6'],
+            'config.shipping_options.*.name' => ['required', 'string', 'max:60'],
+            'config.shipping_options.*.price' => ['required', 'numeric', 'min:0'],
+            'config.shipping_options.*.days' => ['nullable', 'string', 'max:60'],
+            'config.warranty' => ['nullable', 'string', 'max:255'],
+            'config.contact_email' => ['nullable', 'email', 'max:120'],
+            'config.instagram' => ['nullable', 'string', 'max:60'],
+        ]);
+        $cfg = array_intersect_key($data['config'], StoreContext::DEFAULTS);
+        if (isset($cfg['whatsapp'])) {
+            $cfg['whatsapp'] = preg_replace('/\D/', '', $cfg['whatsapp']);
+        }
+        if (isset($cfg['promo_messages'])) {
+            $cfg['promo_messages'] = array_values(array_filter($cfg['promo_messages'], fn ($m) => filled($m)));
+        }
+        $s = Setting::current();
+        $s->update(['store_enabled' => $data['store_enabled'], 'store_config' => $cfg]);
+
+        return ['store_enabled' => $s->store_enabled, 'config' => $ctx->config($s)];
     }
 
     public function logo(Request $request)

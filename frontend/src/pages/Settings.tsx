@@ -5,6 +5,7 @@ import { api } from '../lib/api';
 import { useCategories, useExpenses, useSettings, useSuppliers, useUnits } from '../lib/hooks';
 import { EXPENSE_TYPES, type Settings } from '../lib/types';
 import { formatBRL, formatPct, type MetodoLucro } from '../lib/pricing';
+import OnlineStoreSettings from '../components/OnlineStoreSettings';
 import { Badge, Card, Empty, ErrorBox, Field, Input, Modal, NumInput, PageHeader, Select, Spinner, Toggle, fieldError } from '../components/ui';
 
 function StoreSettings() {
@@ -106,6 +107,7 @@ export default function SettingsPage() {
     <>
       <PageHeader title="Configurações" subtitle="Personalize a loja, categorias, unidades, fornecedores e despesas" />
       <div className="grid gap-4 xl:grid-cols-2">
+        <OnlineStoreSettings />
         <StoreSettings />
         <SimpleCrud title="Despesas adicionais" endpoint="/expenses" queryKey="expenses" items={exps.data} loading={exps.isLoading}
           empty="Cadastre taxas de cartão, marketplace, impostos, embalagem, mão de obra…"
@@ -126,11 +128,15 @@ export default function SettingsPage() {
             <Toggle checked={!!v.is_default} onChange={(x) => set('is_default', x)} label="Aplicar automaticamente em novos produtos" />
           </>)} />
         <SimpleCrud title="Categorias" endpoint="/categories" queryKey="categories" items={cats.data} loading={cats.isLoading} empty="Nenhuma categoria."
-          initial={{ name: '', type: 'produto' }}
-          columns={(c) => <span className="flex items-center gap-2">{c.name} <Badge>{catType[c.type]}</Badge></span>}
+          initial={{ name: '', type: 'produto', store_visible: true, store_position: 500 }}
+          columns={(c) => <span className="flex items-center gap-2">{c.name} <Badge>{catType[c.type]}</Badge>{c.type !== 'material' && c.store_visible === false && <Badge>fora do menu da loja</Badge>}</span>}
           renderForm={(v, set, err) => (<div className="grid gap-3 sm:grid-cols-2">
             <Field label="Nome" error={fieldError(err, 'name')}><Input value={v.name} onChange={(e) => set('name', e.target.value)} required /></Field>
             <Field label="Usada em"><Select value={v.type} onChange={(e) => set('type', e.target.value)}><option value="produto">Produtos</option><option value="material">Materiais</option><option value="ambos">Ambos</option></Select></Field>
+            {v.type !== 'material' && (<>
+              <Field label="Ordem no menu da loja" hint="Menor aparece primeiro" error={fieldError(err, 'store_position')}><NumInput value={String(v.store_position ?? 500)} onChange={(x) => set('store_position', Number(x) || 0)} /></Field>
+              <div className="pt-6"><Toggle checked={v.store_visible !== false} onChange={(x) => set('store_visible', x)} label="Mostrar no menu da loja" /></div>
+            </>)}
           </div>)} />
         <SimpleCrud title="Unidades de medida" endpoint="/units" queryKey="units" items={units.data} loading={units.isLoading} empty="Nenhuma unidade."
           initial={{ name: '', abbreviation: '' }}
