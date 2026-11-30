@@ -1,5 +1,5 @@
 import { routerLink, storeHref } from '../base';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '../Icon';
@@ -8,6 +8,7 @@ import type { StoreConfig } from '../api';
 import { accountApi, useCustomer, useCustomerOrder, useCustomerOrders, type AddressInput, type CustomerAddress, type CustomerProfile } from '../account';
 import { brl, cpfValid, maskCep, maskCpf, maskPhone, onlyDigits, UFS, whatsappLink } from '../format';
 import { useSeo } from '../seo';
+import { CEP_NOT_FOUND, lookupCep } from '../cep';
 import { api, ApiError, customerTokenStore } from '../../lib/api';
 import { dateBR, OrderDetails, PaymentBox } from './Order';
 
@@ -475,16 +476,24 @@ function AddressForm({ initial, id, onDone }: { initial: AddressInput; id: numbe
   const [busy, setBusy] = useState(false);
   const e = useErrors();
   const set = (k: keyof AddressInput, v: string | boolean) => setF((s) => ({ ...s, [k]: v }));
+  const [cepBusy, setCepBusy] = useState(false);
+  const [cepErr, setCepErr] = useState('');
+  const lastCep = useRef('');
   const cep = async (raw: string) => {
     const v = maskCep(raw);
     set('cep', v);
+    setCepErr('');
     const d = onlyDigits(v);
-    if (d.length !== 8) return;
-    try {
-      const j = await (await fetch(`https://viacep.com.br/ws/${d}/json/`)).json();
-      if (!j.erro) setF((s) => ({ ...s, street: j.logradouro || s.street, district: j.bairro || s.district, city: j.localidade || s.city, state: j.uf || s.state }));
-    } catch {
-      /* preenche à mão */
+    lastCep.current = d;
+    if (d.length !== 8) return setCepBusy(false);
+    setCepBusy(true);
+    const r = await lookupCep(d);
+    if (lastCep.current !== d) return; // já digitou outro CEP
+    setCepBusy(false);
+    if (r === 'nao-encontrado') setCepErr(CEP_NOT_FOUND);
+    else if (r) {
+      setF((s) => ({ ...s, street: r.street, district: r.district, city: r.city, state: r.state }));
+      setTimeout(() => document.getElementById(r.street ? 'conta-numero' : 'conta-rua')?.focus(), 0);
     }
   };
   const save = async (ev: FormEvent) => {
@@ -503,10 +512,15 @@ function AddressForm({ initial, id, onDone }: { initial: AddressInput; id: numbe
     <form className="lj-ck-campos lj-ck-campos--2 lj-conta-form" onSubmit={save} noValidate>
       <Field label="Nome do endereço (opcional)"><input value={f.label ?? ''} onChange={(x) => set('label', x.target.value)} placeholder="Casa, Trabalho…" maxLength={40} /></Field>
       <Field label="Quem recebe (opcional)"><input value={f.recipient ?? ''} onChange={(x) => set('recipient', x.target.value)} maxLength={120} /></Field>
-      <Field label="CEP" error={e.errors.cep}><input value={f.cep} onChange={(x) => void cep(x.target.value)} inputMode="numeric" autoComplete="postal-code" placeholder="00000-000" /></Field>
+      <Field label="CEP" error={e.errors.cep || cepErr}>
+        <span className="lj-campo__ico lj-campo__ico--fim">
+          <input value={f.cep} onChange={(x) => void cep(x.target.value)} inputMode="numeric" autoComplete="postal-code" placeholder="00000-000" />
+          <Icon name={cepBusy ? 'sparkle' : 'search'} />
+        </span>
+      </Field>
       <span />
-      <Field label="Endereço" error={e.errors.street} className="lj-col-2"><input value={f.street} onChange={(x) => set('street', x.target.value)} autoComplete="address-line1" maxLength={160} /></Field>
-      <Field label="Número" error={e.errors.number}><input value={f.number} onChange={(x) => set('number', x.target.value)} maxLength={20} /></Field>
+      <Field label="Endereço" error={e.errors.street} className="lj-col-2"><input id="conta-rua" value={f.street} onChange={(x) => set('street', x.target.value)} autoComplete="address-line1" maxLength={160} /></Field>
+      <Field label="Número" error={e.errors.number}><input id="conta-numero" value={f.number} onChange={(x) => set('number', x.target.value)} maxLength={20} /></Field>
       <Field label="Complemento"><input value={f.complement ?? ''} onChange={(x) => set('complement', x.target.value)} autoComplete="address-line2" maxLength={80} /></Field>
       <Field label="Bairro" error={e.errors.district}><input value={f.district} onChange={(x) => set('district', x.target.value)} maxLength={80} /></Field>
       <Field label="Cidade" error={e.errors.city}><input value={f.city} onChange={(x) => set('city', x.target.value)} autoComplete="address-level2" maxLength={80} /></Field>
