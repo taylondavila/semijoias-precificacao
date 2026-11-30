@@ -148,7 +148,7 @@ function BannerModal({ banner, onClose }: { banner: AdminBanner | null | 'new'; 
 }
 
 /** Banners da página inicial da loja: imagens em carrossel, com ordem e período. */
-export default function StoreBanners() {
+export default function StoreBanners({ className = '' }: { className?: string }) {
   const qc = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: KEY, queryFn: () => api.get<AdminBanner[]>('/banners') });
   const [editing, setEditing] = useState<AdminBanner | 'new' | null>(null);
@@ -169,9 +169,9 @@ export default function StoreBanners() {
   };
 
   return (
-    <Card title="Banners da página inicial" className="xl:col-span-2"
-      actions={list.length < MAX && <button type="button" className="btn-primary text-sm" onClick={() => setEditing('new')}><Plus size={16} /> Novo banner</button>}>
-      <p className="-mt-1 mb-3 text-sm text-muted">Os banners no ar passam sozinhos no topo da loja, na ordem abaixo. Sem nenhum banner no ar, aparece o banner padrão com o texto da loja virtual.</p>
+    <Card title="Banners da página inicial" className={className}
+      description="Os banners no ar passam sozinhos no topo da loja, na ordem abaixo. Sem nenhum banner no ar, aparece o banner padrão."
+      actions={list.length < MAX && <button type="button" className="btn-primary whitespace-nowrap text-sm" onClick={() => setEditing('new')}><Plus size={16} /> Novo banner</button>}>
       {isLoading ? <Spinner /> : !list.length ? (
         <Empty>Nenhum banner ainda. Crie um com a foto de uma coleção ou campanha.</Empty>
       ) : (
