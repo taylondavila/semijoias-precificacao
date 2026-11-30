@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '../Icon';
@@ -6,6 +6,7 @@ import type { IconName } from '../icons-data';
 import { placeOrder, useStoreConfig, type CartQuote, type PaymentMethod, type StoreConfig } from '../api';
 import { useCart, useCartQuote } from '../cart';
 import { useCustomer, type CustomerAddress } from '../account';
+import { CEP_NOT_FOUND, lookupCep as findCep } from '../cep';
 import { brl, cpfValid, maskCep, maskCpf, maskPhone, onlyDigits, UFS } from '../format';
 import { useSeo } from '../seo';
 import { skey, storeHref } from '../base';
@@ -144,6 +145,7 @@ export default function Checkout() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [cep, setCep] = useState(maskCep(prefs.cep ?? ''));
   const [cepBusy, setCepBusy] = useState(false);
+  const lastCep = useRef('');
   const [placing, setPlacing] = useState(false);
   const [placeErr, setPlaceErr] = useState('');
   const step = Math.max(0, STEPS.findIndex((s) => s.slug === etapa));
@@ -196,6 +198,20 @@ export default function Checkout() {
     if (cfg && !prefs.payment_method) setPrefs({ payment_method: cfg.payment_methods[0] ?? 'pix' });
   }, [cfg, prefs.payment_method, setPrefs]);
 
+  // CEP já informado no carrinho/produto e endereço ainda vazio: puxa o endereço sozinho.
+  useEffect(() => {
+    const d = onlyDigits(cep);
+    if (step !== 1 || d.length !== 8 || f.street.trim() || f.city.trim()) return;
+    let off = false;
+    void findCep(d).then((r) => {
+      if (off || !r || r === 'nao-encontrado') return;
+      setF((s) => (s.street.trim() || s.city.trim() ? s : { ...s, street: r.street, district: r.district, city: r.city, state: r.state }));
+    });
+    return () => { off = true; };
+    // só ao entrar na etapa de endereço
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+
   // Quem chega direto numa etapa adiante volta para a primeira etapa incompleta.
   useEffect(() => {
     for (let s = 0; s < Math.min(step, 2); s++) {
@@ -226,19 +242,18 @@ export default function Checkout() {
     const d = onlyDigits(raw);
     if (d.length !== 8) return;
     setPrefs({ cep: d });
+    lastCep.current = d;
     setCepBusy(true);
-    try {
-      const r = await fetch(`https://viacep.com.br/ws/${d}/json/`);
-      const j = await r.json();
-      if (j.erro) setErrors((e) => ({ ...e, cep: 'CEP não encontrado. Confira ou preencha o endereço.' }));
-      else {
-        setF((s) => ({ ...s, street: j.logradouro || s.street, district: j.bairro || s.district, city: j.localidade || s.city, state: j.uf || s.state }));
-        setErrors((e) => ({ ...e, cep: '', street: '', district: '', city: '', state: '' }));
-      }
-    } catch {
-      /* sem internet ou bloqueado: a cliente preenche à mão */
-    } finally {
-      setCepBusy(false);
+    const r = await findCep(d);
+    if (lastCep.current !== d) return; // a cliente já digitou outro CEP
+    setCepBusy(false);
+    if (r === 'nao-encontrado') {
+      setErrors((e) => ({ ...e, cep: CEP_NOT_FOUND }));
+    } else if (r) {
+      setF((s) => ({ ...s, street: r.street, district: r.district, city: r.city, state: r.state }));
+      setErrors((e) => ({ ...e, cep: '', street: '', district: '', city: '', state: '' }));
+      // Endereço achado: o próximo passo é o número.
+      setTimeout(() => document.getElementById(r.street ? 'ck-numero' : 'ck-rua')?.focus(), 0);
     }
   };
 
@@ -373,12 +388,12 @@ export default function Checkout() {
                 <Field label="CEP" required error={errors.cep} className="lj-col-2">
                   <span className="lj-campo__ico lj-campo__ico--fim">
                     <input value={cep} inputMode="numeric" autoComplete="postal-code" placeholder="00000-000"
-                      onChange={(e) => { const v = maskCep(e.target.value); setCep(v); setErrors((x) => ({ ...x, cep: '' })); if (onlyDigits(v).length === 8) lookupCep(v); }} />
+                      onChange={(e) => { const v = maskCep(e.target.value); setCep(v); setErrors((x) => ({ ...x, cep: '' })); if (onlyDigits(v).length === 8) void lookupCep(v); else { lastCep.current = ''; setCepBusy(false); } }} />
                     <Icon name={cepBusy ? 'sparkle' : 'search'} />
                   </span>
                 </Field>
-                <Field label="Endereço" required error={errors.street} className="lj-col-2"><input value={f.street} onChange={(e) => set('street', e.target.value)} autoComplete="address-line1" maxLength={160} /></Field>
-                <Field label="Número" required error={errors.number}><input value={f.number} onChange={(e) => set('number', e.target.value)} maxLength={20} /></Field>
+                <Field label="Endereço" required error={errors.street} className="lj-col-2"><input id="ck-rua" value={f.street} onChange={(e) => set('street', e.target.value)} autoComplete="address-line1" maxLength={160} /></Field>
+                <Field label="Número" required error={errors.number}><input id="ck-numero" value={f.number} onChange={(e) => set('number', e.target.value)} maxLength={20} /></Field>
                 <Field label="Complemento"><input value={f.complement} onChange={(e) => set('complement', e.target.value)} autoComplete="address-line2" maxLength={80} /></Field>
                 <Field label="Bairro" required error={errors.district} className="lj-col-2"><input value={f.district} onChange={(e) => set('district', e.target.value)} maxLength={80} /></Field>
                 <Field label="Cidade" required error={errors.city}><input value={f.city} onChange={(e) => set('city', e.target.value)} autoComplete="address-level2" maxLength={80} /></Field>
