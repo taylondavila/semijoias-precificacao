@@ -9,10 +9,13 @@ use App\Models\CustomerAddress;
 use App\Models\Order;
 use App\Services\Store\Checkout;
 use App\Services\Store\OrderPresenter;
+use App\Services\Store\StoreMail;
 use App\Services\StoreContext;
 use App\Support\Cpf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -107,6 +110,42 @@ class AccountController extends Controller
         if (! $c || ! Hash::check($data['password'], $c->password)) {
             throw ValidationException::withMessages(['email' => 'E-mail ou senha incorretos.']);
         }
+
+        return $this->issue($c);
+    }
+
+    /** Esqueci minha senha: a resposta é sempre a mesma, exista a conta ou não. */
+    public function forgot(Request $request, StoreMail $mail)
+    {
+        $data = $request->validate(['email' => ['required', 'email', 'max:160']]);
+        $c = Customer::withoutGlobalScopes()->where('user_id', $this->store->ownerId())->where('email', mb_strtolower(trim($data['email'])))->first();
+        if ($c) {
+            $recent = DB::table('customer_password_resets')->where('customer_id', $c->id)->where('created_at', '>', now()->subMinute())->exists();
+            if (! $recent) {
+                $token = Str::random(64);
+                DB::table('customer_password_resets')->updateOrInsert(['customer_id' => $c->id], ['token_hash' => hash('sha256', $token), 'created_at' => now()]);
+                $mail->passwordReset($c, $token);
+            }
+        }
+
+        return ['message' => 'Se houver uma conta com este e-mail, enviamos um link para criar uma nova senha. Confira também a caixa de spam.'];
+    }
+
+    public function reset(Request $request)
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:160'],
+            'token' => ['required', 'string', 'size:64'],
+            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+        ]);
+        $c = Customer::withoutGlobalScopes()->where('user_id', $this->store->ownerId())->where('email', mb_strtolower(trim($data['email'])))->first();
+        $row = $c ? DB::table('customer_password_resets')->where('customer_id', $c->id)->first() : null;
+        if (! $row || ! hash_equals($row->token_hash, hash('sha256', $data['token'])) || now()->subMinutes(60)->gt($row->created_at)) {
+            throw ValidationException::withMessages(['token' => 'Este link expirou ou já foi usado. Peça um novo.']);
+        }
+        DB::table('customer_password_resets')->where('customer_id', $c->id)->delete();
+        $c->forceFill(['password' => $data['password']])->save();
+        $c->tokens()->delete();
 
         return $this->issue($c);
     }

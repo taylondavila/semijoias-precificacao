@@ -22,6 +22,7 @@ export interface StoreConfig {
   gift_wrap_price: Dec | null;
   payment_methods: PaymentMethod[];
   online_payment: boolean;
+  emails: boolean;
   categories: StoreCategory[];
 }
 

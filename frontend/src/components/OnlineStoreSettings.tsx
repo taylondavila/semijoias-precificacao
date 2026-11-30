@@ -27,6 +27,7 @@ export default function OnlineStoreSettings() {
     mutationFn: () => api.put<StoreSettingsAdmin>('/settings/store', f),
     onSuccess: (s) => { autosave.clear(); setRestoredAt(null); qc.setQueryData(['store-settings'], s); setF(s); setSaved(true); setTimeout(() => setSaved(false), 2000); },
   });
+  const testMail = useMutation({ mutationFn: () => api.post<{ message: string }>('/settings/store/test-email') });
   if (!f) return <Spinner />;
   const c = f.config;
   const err = save.error;
@@ -60,6 +61,29 @@ export default function OnlineStoreSettings() {
             <p className="mt-1 break-all text-xs text-muted">Endereço do webhook: <code>{data.payments.webhook_url}</code></p>
           </div>
         )}
+        <div className={`rounded-lg border p-3 text-sm ${data?.emails?.configured ? 'border-green-200 bg-green-50' : 'border-amber-200 bg-amber-50'}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="font-medium">{data?.emails?.configured ? `E-mails da loja ativos (enviados por ${data.emails.from})` : 'Envio de e-mails ainda não configurado'}</div>
+            {data?.emails?.configured && (
+              <button type="button" className="btn-ghost text-xs" disabled={testMail.isPending} onClick={() => testMail.mutate()}>
+                {testMail.isPending ? 'Enviando…' : 'Enviar e-mail de teste'}
+              </button>
+            )}
+          </div>
+          <p className="mt-1 text-xs text-muted">
+            {data?.emails?.configured
+              ? 'As clientes recebem a confirmação do pedido, o aviso de pagamento aprovado, o código de rastreio e o link de nova senha.'
+              : 'Configure o SMTP nas variáveis de ambiente do servidor (MAIL_...). Até lá, a loja funciona normalmente, só não envia e-mails.'}
+          </p>
+          {testMail.data && <p className="mt-1 text-xs text-green-800">{testMail.data.message}</p>}
+          {testMail.error && <p className="mt-1 text-xs text-red-700">{testMail.error.message}</p>}
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <Toggle checked={c.emails_enabled !== false} onChange={(v) => setC({ emails_enabled: v })} label="Enviar e-mails de pedido para as clientes" />
+            <Field label="Receber aviso de novo pedido em" hint="Vazio: vai para o e-mail do seu login" error={fieldError(err, 'config.order_notify_email')}>
+              <Input type="email" value={c.order_notify_email ?? ''} placeholder="pedidos@sualoja.com.br" onChange={(e) => setC({ order_notify_email: e.target.value || null })} />
+            </Field>
+          </div>
+        </div>
         <div>
           <h3 className="mb-2 font-semibold">Faixa de avisos do topo</h3>
           <div className="grid gap-3 sm:grid-cols-2">

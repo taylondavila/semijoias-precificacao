@@ -49,6 +49,7 @@ class CatalogController extends Controller
             'gift_wrap_price' => filled($cfg['gift_wrap_price']) && (float) $cfg['gift_wrap_price'] > 0 ? (string) Pricing::d($cfg['gift_wrap_price'])->toScale(2) : null,
             'payment_methods' => $this->checkout->paymentMethods(),
             'online_payment' => app(\App\Services\Payments\OrderPayments::class)->enabled(),
+            'emails' => \App\Services\Store\StoreMail::configured() && (bool) ($cfg['emails_enabled'] ?? true),
             'categories' => $this->categories($ownerId),
         ];
     }

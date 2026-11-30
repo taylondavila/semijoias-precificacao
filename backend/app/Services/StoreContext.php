@@ -47,6 +47,8 @@ class StoreContext
         'order_prefix' => 'PED',
         'order_expiry_hours' => 48,
         'payment_instructions' => 'Em instantes enviaremos o link de pagamento pelo WhatsApp e por e-mail.',
+        'emails_enabled' => true,
+        'order_notify_email' => null,
     ];
 
     private bool $loaded = false;

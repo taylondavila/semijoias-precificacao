@@ -8,7 +8,7 @@ import ProductPage from './pages/ProductPage';
 import Cart from './pages/Cart';
 import Favorites from './pages/Favorites';
 import { Contact, NotFound, Privacy, Returns, Terms } from './pages/Info';
-import Account from './pages/Account';
+import Account, { ResetPassword } from './pages/Account';
 import { CustomerProvider } from './account';
 import Checkout from './pages/Checkout';
 import { OrderSuccess, Tracking } from './pages/Order';
@@ -41,6 +41,7 @@ export default function StoreApp() {
           <Route path="carrinho" element={<Cart />} />
           <Route path="favoritos" element={<Favorites />} />
           <Route path="conta" element={<Account />} />
+          <Route path="conta/redefinir" element={<ResetPassword />} />
           <Route path="conta/pedidos/:numero" element={<Account />} />
           <Route path="conta/:aba" element={<Account />} />
           <Route path="rastreio" element={<Tracking />} />

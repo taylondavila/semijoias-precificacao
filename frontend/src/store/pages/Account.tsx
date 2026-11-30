@@ -5,9 +5,9 @@ import { Icon } from '../Icon';
 import type { IconName } from '../icons-data';
 import type { StoreConfig } from '../api';
 import { accountApi, useCustomer, useCustomerOrder, useCustomerOrders, type AddressInput, type CustomerAddress, type CustomerProfile } from '../account';
-import { brl, cpfValid, maskCep, maskCpf, maskPhone, onlyDigits, UFS } from '../format';
+import { brl, cpfValid, maskCep, maskCpf, maskPhone, onlyDigits, UFS, whatsappLink } from '../format';
 import { useSeo } from '../seo';
-import { ApiError } from '../../lib/api';
+import { api, ApiError, customerTokenStore } from '../../lib/api';
 import { dateBR, OrderDetails, PaymentBox } from './Order';
 
 const dayBR = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -77,6 +77,7 @@ function AuthScreen({ cfg }: { cfg?: StoreConfig }) {
   const [r, setR] = useState({ name: '', email: '', password: '', password_confirmation: '', marketing_opt_in: false });
   const le = useErrors();
   const re = useErrors();
+  const [forgot, setForgot] = useState(false);
 
   const doLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -121,8 +122,9 @@ function AuthScreen({ cfg }: { cfg?: StoreConfig }) {
             <Field label="Senha" error={le.errors.password}><PasswordInput value={l.password} onChange={(v) => setL({ ...l, password: v })} autoComplete="current-password" /></Field>
             {le.msg && <p className="lj-erro">{le.msg}</p>}
             <button className="lj-btn-vinho" disabled={busy || !l.email || !l.password}>{busy && tab === 'entrar' ? 'Entrando…' : 'Entrar'}</button>
-            <p className="lj-conta-auth__nota">Esqueceu a senha? Fale com a gente pelo WhatsApp que ajudamos você a recuperar o acesso.</p>
+            <button type="button" className="lj-conta-auth__esqueci" onClick={() => setForgot((v) => !v)}>Esqueci minha senha</button>
           </form>
+          {forgot && <ForgotPassword cfg={cfg} initialEmail={l.email} />}
           <button type="button" className="lj-conta-auth__troca" onClick={() => setTab('cadastrar')}>Ainda não tenho conta</button>
         </section>
 
@@ -146,6 +148,98 @@ function AuthScreen({ cfg }: { cfg?: StoreConfig }) {
             <p className="lj-conta-auth__nota">Ao criar a conta você concorda com os <Link to="/loja/termos">Termos de Uso</Link> e a <Link to="/loja/privacidade">Política de Privacidade</Link>.</p>
           </form>
           <button type="button" className="lj-conta-auth__troca" onClick={() => setTab('entrar')}>Já tenho conta</button>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function ForgotPassword({ cfg, initialEmail }: { cfg?: StoreConfig; initialEmail: string }) {
+  const [email, setEmail] = useState(initialEmail);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState('');
+  const e = useErrors();
+  const wa = whatsappLink(cfg?.whatsapp, 'Olá! Preciso de ajuda para entrar na minha conta da loja.');
+  if (cfg && !cfg.emails) {
+    return (
+      <div className="lj-conta-esqueci">
+        <p>Para recuperar o acesso, fale com a gente{wa ? <> pelo <a href={wa} target="_blank" rel="noopener noreferrer">WhatsApp</a></> : cfg.contact_email ? <> pelo e-mail <a href={`mailto:${cfg.contact_email}`}>{cfg.contact_email}</a></> : ''}.</p>
+      </div>
+    );
+  }
+  const submit = async (ev: FormEvent) => {
+    ev.preventDefault();
+    e.reset();
+    setBusy(true);
+    try {
+      setDone((await api.post<{ message: string }>('/store/account/forgot', { email })).message);
+    } catch (ex) {
+      e.fail(ex);
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (done) return <div className="lj-conta-esqueci"><p><Icon name="mail" /> {done}</p></div>;
+  return (
+    <form className="lj-conta-esqueci" onSubmit={submit} noValidate>
+      <p>Informe o e-mail da sua conta e enviaremos um link para criar uma nova senha.</p>
+      <Field label="E-mail" error={e.errors.email}><input type="email" value={email} onChange={(x) => setEmail(x.target.value.trim())} autoComplete="email" /></Field>
+      {e.msg && <p className="lj-erro">{e.msg}</p>}
+      <button className="lj-btn-contorno" disabled={busy || !email}>{busy ? 'Enviando…' : 'Enviar link'}</button>
+    </form>
+  );
+}
+
+/** Página do link do e-mail: cria a nova senha e já entra na conta. */
+export function ResetPassword() {
+  const cfg = useOutletContext<StoreConfig | undefined>();
+  const [sp] = useSearchParams();
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const email = sp.get('email') ?? '';
+  const token = sp.get('token') ?? '';
+  const [f, setF] = useState({ password: '', password_confirmation: '' });
+  const [busy, setBusy] = useState(false);
+  const e = useErrors();
+  useSeo(cfg ? `Nova senha | ${cfg.store_name}` : undefined);
+  const submit = async (ev: FormEvent) => {
+    ev.preventDefault();
+    e.reset();
+    if (f.password !== f.password_confirmation) return e.setErrors({ password_confirmation: 'As senhas não conferem.' });
+    setBusy(true);
+    try {
+      const r = await api.post<{ token: string; customer: CustomerProfile }>('/store/account/reset', { email, token, ...f });
+      customerTokenStore.set(r.token);
+      qc.setQueryData(['store', 'account'], r.customer);
+      window.location.replace('/loja/conta');
+    } catch (ex) {
+      e.fail(ex);
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="lj-pagina lj-conta-auth">
+      <Crumbs title="Nova senha" />
+      <div className="lj-conta-auth__grade lj-conta-auth__grade--um">
+        <section className="lj-conta-card is-on">
+          <h2><Icon name="lock" /> Criar nova senha</h2>
+          {!email || !token ? (
+            <>
+              <p>Este link está incompleto. Peça um novo na tela de entrar.</p>
+              <button type="button" className="lj-btn-vinho" onClick={() => nav('/loja/conta')}>Ir para entrar</button>
+            </>
+          ) : (
+            <form onSubmit={submit} className="lj-ck-campos" noValidate>
+              <p className="lj-conta-auth__nota">Conta: <strong>{email}</strong></p>
+              <Field label="Nova senha" error={e.errors.password}><PasswordInput value={f.password} onChange={(v) => setF({ ...f, password: v })} autoComplete="new-password" /></Field>
+              <Field label="Confirme a nova senha" error={e.errors.password_confirmation}><PasswordInput value={f.password_confirmation} onChange={(v) => setF({ ...f, password_confirmation: v })} autoComplete="new-password" /></Field>
+              <small className="lj-conta__nota">Pelo menos 8 caracteres, com letras e números.</small>
+              {(e.errors.token || e.msg) && (
+                <p className="lj-erro">{e.errors.token ?? e.msg} {e.errors.token && <Link to="/loja/conta">Pedir novo link</Link>}</p>
+              )}
+              <button className="lj-btn-vinho" disabled={busy || !f.password}>{busy ? 'Salvando…' : 'Salvar e entrar'}</button>
+            </form>
+          )}
         </section>
       </div>
     </div>
