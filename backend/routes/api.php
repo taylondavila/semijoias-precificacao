@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/register', [Api\AuthController::class, 'register'])->middleware('throttle:auth');
 Route::post('/login', [Api\AuthController::class, 'login'])->middleware('throttle:auth');
+Route::post('/forgot', [Api\AuthController::class, 'forgot'])->middleware('throttle:auth');
+Route::post('/reset', [Api\AuthController::class, 'reset'])->middleware('throttle:auth');
 
 // Loja virtual (público, sem login)
 Route::prefix('store')->middleware('throttle:store')->group(function () {

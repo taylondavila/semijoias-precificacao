@@ -6,6 +6,7 @@ use App\Mail\StoreEmail;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Setting;
+use App\Models\User;
 use App\Services\StoreContext;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -122,6 +123,15 @@ class StoreMail
         }
         $url = self::publicUrl('/loja/conta/redefinir?'.http_build_query(['email' => $c->email, 'token' => $token]));
         $this->send($c->email, 'Redefinir sua senha', 'password-reset', ['customer' => $c, 'url' => $url], $this->store($s));
+    }
+
+    /** Link para criar nova senha do painel (usuário do sistema, não cliente da loja). */
+    public function panelPasswordReset(User $u, string $token): void
+    {
+        $s = $this->settingsFor($u->id);
+        $store = $s ? $this->store($s) : ['name' => config('app.name'), 'logo' => null, 'url' => self::publicUrl('/'), 'contact_email' => null, 'whatsapp' => null, 'instagram' => null, 'emails_enabled' => true, 'notify' => null];
+        $url = self::publicUrl('/?'.http_build_query(['redefinir' => $token, 'email' => $u->email]));
+        $this->send($u->email, 'Redefinir sua senha do sistema', 'password-reset', ['customer' => $u, 'url' => $url, 'panel' => true], $store);
     }
 
     /** Teste do SMTP pelo painel: envia na hora e devolve o erro, se houver. */
