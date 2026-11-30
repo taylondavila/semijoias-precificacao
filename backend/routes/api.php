@@ -4,21 +4,25 @@ use App\Http\Controllers\Api;
 use App\Http\Controllers\Store;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/register', [Api\AuthController::class, 'register'])->middleware('throttle:10,1');
-Route::post('/login', [Api\AuthController::class, 'login'])->middleware('throttle:10,1');
+Route::post('/register', [Api\AuthController::class, 'register'])->middleware('throttle:auth');
+Route::post('/login', [Api\AuthController::class, 'login'])->middleware('throttle:auth');
 
 // Loja virtual (público, sem login)
-Route::prefix('store')->middleware('throttle:180,1')->group(function () {
+Route::prefix('store')->middleware('throttle:store')->group(function () {
     Route::get('/config', [Store\CatalogController::class, 'config']);
     Route::get('/home', [Store\CatalogController::class, 'home']);
     Route::get('/products', [Store\CatalogController::class, 'products']);
     Route::get('/products/{slug}', [Store\CatalogController::class, 'show']);
     Route::post('/shipping', [Store\CatalogController::class, 'shipping']);
     Route::post('/cart', [Store\CheckoutController::class, 'quote']);
-    Route::post('/orders', [Store\CheckoutController::class, 'place'])->middleware('throttle:10,1');
-    Route::post('/orders/lookup', [Store\CheckoutController::class, 'lookup'])->middleware('throttle:20,1');
+    Route::post('/orders', [Store\CheckoutController::class, 'place'])->middleware('throttle:store-orders');
+    Route::post('/orders/lookup', [Store\CheckoutController::class, 'lookup'])->middleware('throttle:store-lookup');
     Route::get('/orders/{number}', [Store\CheckoutController::class, 'show']);
+    Route::post('/orders/{number}/pay', [Store\CheckoutController::class, 'pay'])->middleware('throttle:store-orders');
 });
+
+// Avisos do Mercado Pago (fora do limite da loja)
+Route::post('/store/webhooks/mercadopago', [Store\WebhookController::class, 'mercadoPago'])->middleware('throttle:webhooks');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [Api\AuthController::class, 'me']);
@@ -31,6 +35,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/orders', [Api\OrderController::class, 'index']);
     Route::get('/orders/{order}', [Api\OrderController::class, 'show']);
     Route::put('/orders/{order}/status', [Api\OrderController::class, 'status']);
+    Route::post('/orders/{order}/sync-payment', [Api\OrderController::class, 'syncPayment']);
     Route::apiResource('expenses', Api\ExpenseController::class)->parameters(['expenses' => 'id']);
 
     Route::apiResource('materials', Api\MaterialController::class);

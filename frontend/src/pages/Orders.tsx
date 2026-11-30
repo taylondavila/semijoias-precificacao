@@ -13,12 +13,17 @@ export interface AdminOrder {
   shipping_method: string; shipping_days: string | null; subtotal: string; discount: string; coupon_code: string | null; shipping_price: string;
   gift_wrap: boolean; gift_wrap_price: string; payment_method: string; payment_label: string; payment_discount: string; total: string;
   installments: number; tracking_code: string | null; admin_notes: string | null; items_count?: number;
+  payment_provider: string | null; payment_id: string | null; payment_status: string | null; payment_status_detail: string | null;
   items?: { id: number; name: string; sku: string; image: string | null; quantity: number; unit_price: string; total: string; preorder: boolean }[];
 }
 
 export const ORDER_STATUSES: Record<string, string> = {
   aguardando_pagamento: 'Aguardando pagamento', pago: 'Pagamento aprovado', em_separacao: 'Em separação', enviado: 'Enviado',
   entregue: 'Entregue', cancelado: 'Cancelado', expirado: 'Expirado',
+};
+const PAY_STATUS: Record<string, string> = {
+  pending: 'aguardando pagamento', approved: 'aprovado', in_process: 'em análise', rejected: 'recusado', cancelled: 'cancelado',
+  refunded: 'estornado', charged_back: 'contestado (chargeback)', authorized: 'autorizado',
 };
 const tone = (s: string) => (['pago', 'em_separacao', 'enviado', 'entregue'].includes(s) ? 'good' : s === 'aguardando_pagamento' ? 'gold' : 'neutral') as 'good' | 'gold' | 'neutral';
 const dt = (s: string) => new Date(s).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
@@ -38,6 +43,10 @@ function OrderModal({ id, onClose }: { id: number; onClose: () => void }) {
       ['orders', 'products', 'stock', 'dashboard'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
       onClose();
     },
+  });
+  const sync = useMutation({
+    mutationFn: () => api.post<AdminOrder>(`/orders/${id}/sync-payment`),
+    onSuccess: (r) => { qc.setQueryData(['order', id], r); qc.invalidateQueries({ queryKey: ['orders'] }); setStatus(null); },
   });
   const st = status ?? o?.status ?? '';
   const wa = o ? `https://wa.me/55${o.customer_phone}?text=${encodeURIComponent(`Olá, ${o.customer_name.split(' ')[0]}! Sobre o seu pedido ${o.number}: `)}` : '#';
@@ -82,6 +91,14 @@ function OrderModal({ id, onClose }: { id: number; onClose: () => void }) {
             {Number(o.payment_discount) > 0 && (<><dt>Desconto Pix</dt><dd className="text-right text-good">– {formatBRL(o.payment_discount)}</dd></>)}
             <dt className="font-semibold">Total · {o.payment_label}{o.payment_method === 'cartao' ? ` ${o.installments}x` : ''}</dt><dd className="text-right font-bold">{formatBRL(o.total)}</dd>
           </dl>
+          {o.payment_provider === 'mercadopago' && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-sand-50 px-3 py-2">
+              <span>Mercado Pago: <b>{PAY_STATUS[o.payment_status ?? ''] ?? o.payment_status ?? 'aguardando'}</b>{o.payment_id && <span className="text-muted"> · pagamento {o.payment_id}</span>}</span>
+              {o.payment_id && <button type="button" className="btn-ghost text-sm" disabled={sync.isPending} onClick={() => sync.mutate()}>{sync.isPending ? 'Consultando…' : 'Consultar agora'}</button>}
+            </div>
+          )}
+          {sync.error && <ErrorBox error={sync.error} />}
+          {o.admin_notes && <p className="whitespace-pre-line rounded-lg bg-amber-50 px-3 py-2 text-amber-900">{o.admin_notes}</p>}
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Status" hint={st && ['pago', 'em_separacao', 'enviado', 'entregue'].includes(st) && !['pago', 'em_separacao', 'enviado', 'entregue'].includes(o.status) ? 'Ao salvar, as peças saem do estoque.' : st === 'cancelado' && ['pago', 'em_separacao', 'enviado', 'entregue'].includes(o.status) ? 'Ao salvar, as peças voltam para o estoque.' : undefined}>
               <Select value={st} onChange={(e) => setStatus(e.target.value)}>

@@ -33,7 +33,7 @@ class Order extends Model
         'marketing_opt_in' => 'boolean', 'gift_wrap' => 'boolean', 'stock_deducted' => 'boolean',
         'subtotal' => 'decimal:2', 'discount' => 'decimal:2', 'shipping_price' => 'decimal:2', 'gift_wrap_price' => 'decimal:2',
         'payment_discount' => 'decimal:2', 'total' => 'decimal:2', 'installments' => 'integer',
-        'expires_at' => 'datetime', 'paid_at' => 'datetime',
+        'expires_at' => 'datetime', 'paid_at' => 'datetime', 'payment_data' => 'array', 'payment_attempts' => 'integer',
     ];
 
     protected $appends = ['status_label', 'payment_label'];

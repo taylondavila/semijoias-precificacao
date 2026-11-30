@@ -282,8 +282,14 @@ export default function Checkout() {
         /* ignora */
       }
       qc.setQueryData(['store', 'order', r.number, r.token], r.order);
-      nav(`/loja/pedido/${r.number}?token=${r.token}`, { replace: true });
       clear();
+      // Cartão: segue para o ambiente seguro do Mercado Pago; a volta cai na página do pedido.
+      if (r.order.payment?.checkout_url) {
+        window.history.replaceState(null, '', `/loja/pedido/${r.number}?token=${r.token}`);
+        window.location.assign(r.order.payment.checkout_url);
+        return;
+      }
+      nav(`/loja/pedido/${r.number}?token=${r.token}`, { replace: true });
     } catch (ex) {
       setPlacing(false);
       if (ex instanceof ApiError) {
@@ -407,7 +413,9 @@ export default function Checkout() {
                 {methods.includes('boleto') && <PayOption m="boleto" icon="barcode" title="Boleto Bancário" sub="Vencimento em até 3 dias úteis" />}
               </div>
               {errors.payment && <p className="lj-erro">{errors.payment}</p>}
-              <p className="lj-ck-dica"><Icon name="lock" /> O pagamento é feito em ambiente seguro. A loja nunca guarda os dados do seu cartão.</p>
+              <p className="lj-ck-dica"><Icon name="lock" /> {cfg?.online_payment
+                ? prefs.payment_method === 'cartao' ? 'Ao confirmar, você vai para o ambiente seguro do Mercado Pago para digitar os dados do cartão.' : prefs.payment_method === 'pix' ? 'Ao confirmar, mostramos o QR Code do Pix. A aprovação é imediata.' : 'Ao confirmar, geramos o boleto. A compensação leva até 3 dias úteis.'
+                : 'O pagamento é feito em ambiente seguro. A loja nunca guarda os dados do seu cartão.'}</p>
               <Nav back={() => go(2)} next={() => next(3)} label="Continuar para a Revisão" />
             </StepCard>
           )}

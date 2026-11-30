@@ -37,7 +37,19 @@ class SettingController extends Controller
     {
         $s = Setting::current();
 
-        return ['store_enabled' => $s->store_enabled, 'config' => $ctx->config($s)];
+        return ['store_enabled' => $s->store_enabled, 'config' => $ctx->config($s), 'payments' => $this->paymentsInfo()];
+    }
+
+    /** Só diz se as chaves existem; nunca devolve as chaves. */
+    private function paymentsInfo(): array
+    {
+        $p = app(\App\Services\Payments\OrderPayments::class);
+
+        return [
+            'mercadopago' => $p->enabled(),
+            'webhook_signature' => filled(config('services.mercadopago.webhook_secret')),
+            'webhook_url' => $p->webhookUrl(),
+        ];
     }
 
     public function updateStore(Request $request, StoreContext $ctx)
@@ -88,7 +100,7 @@ class SettingController extends Controller
         $s = Setting::current();
         $s->update(['store_enabled' => $data['store_enabled'], 'store_config' => $cfg]);
 
-        return ['store_enabled' => $s->store_enabled, 'config' => $ctx->config($s)];
+        return ['store_enabled' => $s->store_enabled, 'config' => $ctx->config($s), 'payments' => $this->paymentsInfo()];
     }
 
     public function logo(Request $request)

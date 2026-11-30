@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +22,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Cada limite tem a sua chave: navegar na loja não consome o limite de pedidos ou de login.
+        $limit = fn (string $name, int $perMinute) => RateLimiter::for($name, fn (Request $r) => Limit::perMinute($perMinute)->by($name.'|'.$r->ip()));
+        $limit('auth', 10);
+        $limit('store', 240);
+        $limit('store-orders', 10);
+        $limit('store-lookup', 20);
+        $limit('webhooks', 600);
     }
 }

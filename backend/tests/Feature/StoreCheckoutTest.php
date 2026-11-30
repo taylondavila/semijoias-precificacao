@@ -188,4 +188,13 @@ class StoreCheckoutTest extends TestCase
         $this->postJson('/api/coupons', ['code' => 'BEMVINDA10', 'type' => 'fixo', 'value' => 5])->assertStatus(422);
         $this->postJson('/api/coupons', ['code' => 'X', 'type' => 'percentual', 'value' => 150])->assertStatus(422);
     }
+
+    public function test_navegar_na_loja_nao_consome_o_limite_de_pedidos(): void
+    {
+        $p = $this->product();
+        for ($i = 0; $i < 15; $i++) {
+            $this->postJson('/api/store/cart', ['items' => [['id' => $p->id, 'quantity' => 1]]])->assertOk();
+        }
+        $this->postJson('/api/store/orders', $this->customer(['items' => [['id' => $p->id, 'quantity' => 1]]]))->assertCreated();
+    }
 }
