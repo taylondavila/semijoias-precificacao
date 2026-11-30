@@ -29,6 +29,7 @@ export interface PricingResult {
 }
 
 export interface Product {
+  store_visibility?: StoreVisibility;
   id: number; name: string; sku: string; category_id: number | null; category?: Category | null; description?: string | null;
   type: 'montado' | 'revenda'; supplier_id: number | null; photo_url: string | null; pricing_method: MetodoLucro; profit_rate: Dec;
   purchase_cost: Dec; additional_cost: Dec; manual_price: Dec | null; material_cost: Dec; unit_cost: Dec; sale_price: Dec;
@@ -61,7 +62,11 @@ export interface Coupon {
 }
 export interface StoreSettingsAdmin { store_enabled: boolean; config: StoreConfigAdmin; payments?: { mercadopago: boolean; webhook_signature: boolean; webhook_url: string };
   emails?: { configured: boolean; from: string | null };
+  public_store?: { mine: boolean; other_name: string | null };
 }
+
+/** Por que o produto aparece (ou não) na loja pública. */
+export interface StoreVisibility { visible: boolean; issues: string[]; notes: string[] }
 
 export interface StockMovement {
   id: number; item_type: string; item_id: number; item?: { id: number; name: string; sku?: string } | null; type: string;
