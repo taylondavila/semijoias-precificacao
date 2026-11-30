@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Store, ImagePlus, Trash2, ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react';
+import { Store, ImagePlus, Trash2, ArrowLeft, ArrowRight, ExternalLink, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { api } from '../lib/api';
 import type { Product, ProductImage } from '../lib/types';
 import { formatBRL } from '../lib/pricing';
@@ -113,6 +113,22 @@ export function StoreProductPanel({ value: s, onChange, error, product, salePric
         <Toggle checked={s.featured} onChange={(v) => set('featured', v)} label="Mostrar em Destaques" />
         <Toggle checked={s.allow_preorder} onChange={(v) => set('allow_preorder', v)} label="Aceitar encomenda sem estoque" />
       </div>
+      {product?.store_visibility && (product.store_active || s.store_active) && (
+        product.store_visibility.visible ? (
+          <div className="mt-3 rounded-lg border border-green-200 bg-green-50 p-3 text-sm">
+            <div className="flex items-center gap-2 font-medium text-green-800"><CheckCircle2 size={16} /> Aparecendo na loja</div>
+            {product.store_visibility.notes.map((n) => <p key={n} className="mt-1 pl-6 text-xs text-muted">{n}</p>)}
+          </div>
+        ) : (
+          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
+            <div className="flex items-center gap-2 font-medium text-amber-900"><AlertTriangle size={16} /> Ainda não aparece na loja</div>
+            <ul className="mt-1 list-disc space-y-0.5 pl-10 text-xs text-ink/80">
+              {product.store_visibility.issues.map((n) => <li key={n}>{n}</li>)}
+            </ul>
+            {product.store_visibility.notes.map((n) => <p key={n} className="mt-1 pl-6 text-xs text-muted">{n}</p>)}
+          </div>
+        )
+      )}
       {!shown ? (
         <button type="button" className="mt-3 text-sm text-gold-700 underline" onClick={() => setOpen(true)}>Preencher detalhes da loja</button>
       ) : (

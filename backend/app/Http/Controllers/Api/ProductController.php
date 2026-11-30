@@ -243,6 +243,7 @@ class ProductController extends Controller
         } catch (\App\Support\PricingException $e) {
             $product->setAttribute('pricing', null);
         }
+        $product->setAttribute('store_visibility', app(\App\Services\StoreContext::class)->visibility($product));
 
         return $product;
     }

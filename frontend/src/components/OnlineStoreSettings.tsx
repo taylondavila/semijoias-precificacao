@@ -63,6 +63,12 @@ export default function OnlineStoreSettings({ tab, onTab }: { tab: SettingsTab; 
         actions={<a href="/loja" target="_blank" rel="noreferrer" className="btn-ghost shrink-0 text-sm"><ExternalLink size={15} /> Abrir loja</a>}>
         <Toggle checked={f.store_enabled} onChange={(v) => setF({ ...f, store_enabled: v })} label={<span className="font-medium">Loja virtual ativa (visível em /loja)</span>} />
         <p className="mt-1 pl-6 text-xs text-muted">Só aparecem os produtos marcados como “Publicar na loja” e com preço calculado. Custo e margem nunca são exibidos.</p>
+        {data?.public_store && !data.public_store.mine && data.public_store.other_name && (
+          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
+            <div className="font-medium">A loja pública (/loja) está mostrando os produtos de outra conta: {data.public_store.other_name}</div>
+            <p className="mt-1 text-xs text-muted">Por isso os produtos desta conta não aparecem lá. Ative a loja nesta conta e desligue na outra, ou peça para definir STORE_OWNER_EMAIL no servidor com o e-mail desta conta.</p>
+          </div>
+        )}
       </Card>
 
       {/* ───── Aba Integrações ───── */}

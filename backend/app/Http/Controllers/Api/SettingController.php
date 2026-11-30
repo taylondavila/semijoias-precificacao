@@ -38,7 +38,15 @@ class SettingController extends Controller
     {
         $s = Setting::current();
 
-        return ['store_enabled' => $s->store_enabled, 'config' => $ctx->config($s), 'payments' => $this->paymentsInfo(), 'emails' => $this->emailsInfo()];
+        return ['store_enabled' => $s->store_enabled, 'config' => $ctx->config($s), 'payments' => $this->paymentsInfo(), 'emails' => $this->emailsInfo(), 'public_store' => $this->publicStore($ctx, $s)];
+    }
+
+    /** Se a loja pública (/loja) é desta conta ou de outra. */
+    private function publicStore(StoreContext $ctx, Setting $s): array
+    {
+        $public = $ctx->settings();
+
+        return ['mine' => $public?->user_id === $s->user_id, 'other_name' => $public && $public->user_id !== $s->user_id ? ($public->store_name ?: 'outra conta') : null];
     }
 
     /** Só diz se as chaves existem; nunca devolve as chaves. */
@@ -127,7 +135,7 @@ class SettingController extends Controller
         $s = Setting::current();
         $s->update(['store_enabled' => $data['store_enabled'], 'store_config' => $cfg]);
 
-        return ['store_enabled' => $s->store_enabled, 'config' => $ctx->config($s), 'payments' => $this->paymentsInfo(), 'emails' => $this->emailsInfo()];
+        return ['store_enabled' => $s->store_enabled, 'config' => $ctx->config($s), 'payments' => $this->paymentsInfo(), 'emails' => $this->emailsInfo(), 'public_store' => $this->publicStore($ctx, $s)];
     }
 
     public function logo(Request $request)

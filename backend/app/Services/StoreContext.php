@@ -56,6 +56,8 @@ class StoreContext
         'meta_pixel_id' => null,
     ];
 
+    public const DEMO_EMAIL = 'demo@semijoias.app';
+
     private bool $loaded = false;
 
     private ?Setting $settings = null;
@@ -69,7 +71,10 @@ class StoreContext
                 $userId = User::where('email', $email)->value('id');
                 $this->settings = $userId ? Setting::withoutGlobalScopes()->firstOrCreate(['user_id' => $userId]) : null;
             } else {
-                $this->settings = Setting::withoutGlobalScopes()->where('store_enabled', true)->orderBy('id')->first();
+                // Sem STORE_OWNER_EMAIL: a loja ativa de uma conta real tem prioridade sobre a conta de demonstração.
+                $this->settings = Setting::withoutGlobalScopes()->where('store_enabled', true)
+                    ->orderByRaw('CASE WHEN user_id IN (SELECT id FROM users WHERE email = ?) THEN 1 ELSE 0 END', [self::DEMO_EMAIL])
+                    ->orderBy('id')->first();
             }
         }
 
@@ -92,5 +97,44 @@ class StoreContext
         $cfg['hero'] = array_replace(self::DEFAULTS['hero'], is_array($saved['hero'] ?? null) ? $saved['hero'] : []);
 
         return $cfg;
+    }
+
+    /**
+     * Por que um produto aparece (ou não) na loja pública, em linguagem simples.
+     * Usado no painel para explicar à dona o que falta.
+     */
+    public function visibility(\App\Models\Product $p): array
+    {
+        $issues = [];
+        $notes = [];
+        $own = Setting::withoutGlobalScopes()->where('user_id', $p->user_id)->first();
+        $public = $this->settings();
+        if (! $p->store_active) {
+            $issues[] = 'Marque "Publicar na loja" e salve.';
+        }
+        if (! $own?->store_enabled) {
+            $issues[] = 'A loja virtual está desligada. Ligue em Configurações › Loja virtual › Loja no ar.';
+        } elseif ($public && $public->user_id !== $p->user_id) {
+            $issues[] = 'A loja pública está mostrando os produtos de outra conta ('.($public->store_name ?: 'outra loja').'). Desligue a loja na outra conta ou defina STORE_OWNER_EMAIL no servidor.';
+        }
+        if ($p->pricing_error) {
+            $issues[] = 'O preço não pôde ser calculado: '.$p->pricing_error;
+        } elseif ((float) $p->sale_price <= 0) {
+            $issues[] = 'O produto está sem preço de venda.';
+        }
+        if (! $p->slug) {
+            $issues[] = 'O produto está sem endereço na loja (slug). Salve o produto de novo para gerar.';
+        }
+        if ($p->store_active && (float) $p->stock_qty <= 0 && ! $p->allow_preorder) {
+            $notes[] = 'Sem estoque: aparece na loja como esgotado, sem botão de comprar.';
+        }
+        if ($p->category && ! $p->category->store_visible) {
+            $notes[] = 'A categoria "'.$p->category->name.'" está escondida do menu da loja, mas o produto aparece na busca e em Todos os produtos.';
+        }
+        if ($p->store_active && ! $p->images()->exists() && ! $p->photo_path) {
+            $notes[] = 'Sem foto: aparece com uma imagem genérica.';
+        }
+
+        return ['visible' => ! $issues, 'issues' => $issues, 'notes' => $notes];
     }
 }
