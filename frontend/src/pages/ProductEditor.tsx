@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Plus, Trash2, Factory, History, Gem, Pencil, Tag, Barcode, Layers, Coins, Receipt, Target, CircleHelp, TrendingUp, Percent, BarChart3, Check } from 'lucide-react';
@@ -10,6 +10,8 @@ import { custoComponente, formatBRL, formatNum, formatPct, tentarCalcularPreco, 
 import { Badge, Empty, ErrorBox, Field, Input, Modal, NumInput, PageHeader, Select, Spinner, Toggle, fieldError } from '../components/ui';
 import { FormField, PanelTitle, Thumb, WithIcon } from '../components/kit';
 import { StoreProductPanel, storeBody, storeFormFrom, type StoreForm } from '../components/StoreProductPanel';
+import { DraftNotice } from '../components/DraftNotice';
+import { loadDraft, useAutosave } from '../lib/draft';
 
 type Comp = { key: string; material_id: string; quantity: string };
 type Form = {
@@ -19,6 +21,14 @@ type Form = {
 };
 let k = 0;
 const newKey = () => `c${++k}`;
+/** Versão do formulário guardada no rascunho: sem as chaves internas das linhas de componente. */
+type DraftForm = Omit<Form, 'components'> & { components: Omit<Comp, 'key'>[] };
+const toDraft = (f: Form): DraftForm => ({ ...f, components: f.components.map(({ key: _k, ...c }) => c) }); // eslint-disable-line @typescript-eslint/no-unused-vars
+const fromDraft = (init: Form, d: Partial<DraftForm>): Form => ({
+  ...init, ...d, loja: { ...init.loja, ...(d.loja ?? {}) },
+  components: Array.isArray(d.components) ? d.components.map((c) => ({ key: newKey(), material_id: String(c.material_id ?? ''), quantity: String(c.quantity ?? '') })) : init.components,
+  expense_ids: Array.isArray(d.expense_ids) ? d.expense_ids : init.expense_ids,
+});
 
 function ProduceModal({ product, onClose }: { product: Product; onClose: () => void }) {
   const qc = useQueryClient();
@@ -86,17 +96,39 @@ export default function ProductEditor() {
   const photoPreview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
   useEffect(() => () => { if (photoPreview) URL.revokeObjectURL(photoPreview); }, [photoPreview]);
   const [producing, setProducing] = useState(false);
+  // Salvamento automático: o que foi preenchido fica guardado no navegador até salvar o produto.
+  const draftKey = `produto:${id ?? 'novo'}`;
+  const [baseline, setBaseline] = useState<Form | null>(null);
+  const [restoredAt, setRestoredAt] = useState<number | null>(null);
+  const skipDraft = useRef(false);
+  const draftValue = useMemo(() => (f ? toDraft(f) : null), [f]);
+  const draftBase = useMemo(() => (baseline ? toDraft(baseline) : null), [baseline]);
+  const autosave = useAutosave(draftKey, draftValue, draftBase);
+  const prevId = useRef(id);
+  useEffect(() => {
+    if (prevId.current === id) return;
+    prevId.current = id;
+    setF(null); setBaseline(null); setRestoredAt(null);
+  }, [id]);
+  const start = (init: Form) => {
+    const draft = skipDraft.current ? null : loadDraft<Partial<DraftForm>>(draftKey);
+    skipDraft.current = false;
+    setBaseline(init);
+    setF(draft ? fromDraft(init, draft.data) : init);
+    setRestoredAt(draft ? draft.savedAt : null);
+  };
+  const discardDraft = () => { autosave.clear(); skipDraft.current = true; setRestoredAt(null); setF(null); };
 
   useEffect(() => {
     if (f) return;
     if (isNew && settings && expenses) {
-      setF({
+      start({
         name: '', sku: '', category_id: '', description: '', type: 'montado', supplier_id: '', pricing_method: settings.default_method,
         profit_rate: settings.default_rate, purchase_cost: '', additional_cost: '', manual: false, manual_price: '', stock_min: '', notes: '',
         components: [{ key: newKey(), material_id: '', quantity: '1' }], expense_ids: expenses.filter((e) => e.is_default).map((e) => e.id), loja: storeFormFrom(null),
       });
-    } else if (product) {
-      setF({
+    } else if (product && String(product.id) === id) {
+      start({
         name: product.name, sku: product.sku, category_id: product.category_id?.toString() ?? '', description: product.description ?? '',
         type: product.type, supplier_id: product.supplier_id?.toString() ?? '', pricing_method: product.pricing_method, profit_rate: product.profit_rate,
         purchase_cost: product.purchase_cost, additional_cost: product.additional_cost, manual: product.manual_price !== null,
@@ -105,7 +137,7 @@ export default function ProductEditor() {
         expense_ids: (product.expenses ?? []).map((e) => e.id), loja: storeFormFrom(product),
       });
     }
-  }, [isNew, settings, expenses, product, f]);
+  }, [isNew, settings, expenses, product, f]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const matById = useMemo(() => new Map((materials ?? []).map((m) => [String(m.id), m])), [materials]);
 
@@ -151,14 +183,16 @@ export default function ProductEditor() {
       ['products', 'dashboard', 'price-table'].forEach((x) => qc.invalidateQueries({ queryKey: [x] }));
       qc.invalidateQueries({ queryKey: ['product', String(p?.id), 'history'] });
       if (photo) qc.invalidateQueries({ queryKey: ['product', String(p?.id)] });
+      autosave.clear();
       setPhoto(null);
+      setRestoredAt(null);
       setF(null);
       if (isNew && p) nav(`/produtos/${p.id}`, { replace: true });
     },
   });
   const del = useMutation({
     mutationFn: () => api.del(`/products/${id}`),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['products'] }); nav('/produtos'); },
+    onSuccess: () => { autosave.clear(); qc.invalidateQueries({ queryKey: ['products'] }); nav('/produtos'); },
   });
 
   if ((!isNew && isLoading) || !f) return <Spinner />;
@@ -180,6 +214,7 @@ export default function ProductEditor() {
           <button type="button" className="btn-outline" onClick={() => setProducing(true)}><Factory size={16} /> Produzir</button>
         )}
       </div>
+      <DraftNotice restoredAt={restoredAt} savedAt={null} onDiscard={discardDraft} note="Se você tinha escolhido uma foto, escolha de novo." className="mb-4" />
 
       <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_436px]">
         <div className="min-w-0 space-y-5">
@@ -397,6 +432,7 @@ export default function ProductEditor() {
               <button className="btn-primary h-[70px] w-full text-[24px]" disabled={save.isPending || !result?.ok}>
                 <Check size={32} strokeWidth={2.4} /> {save.isPending ? 'Salvando…' : 'Salvar produto'}
               </button>
+              <DraftNotice restoredAt={null} savedAt={autosave.savedAt} onDiscard={discardDraft} className="justify-center" />
               {!isNew && <button type="button" className="btn-danger w-full" onClick={() => confirm('Excluir este produto?') && del.mutate()}><Trash2 size={16} /> Excluir produto</button>}
             </div>
           </section>

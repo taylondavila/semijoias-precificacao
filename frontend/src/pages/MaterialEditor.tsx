@@ -10,6 +10,8 @@ import { CALC_TYPES, type Material } from '../lib/types';
 import { custoPorMetro, formatBRL, formatNum, tentarCusto, type TipoCalculo } from '../lib/pricing';
 import { ErrorBox, Input, NumInput, PageHeader, Select, Spinner, Toggle, fieldError } from '../components/ui';
 import { FormField, PanelTitle, WithIcon } from '../components/kit';
+import { DraftNotice } from '../components/DraftNotice';
+import { loadDraft, useAutosave } from '../lib/draft';
 
 type Form = {
   name: string; sku: string; category_id: string; description: string; calc_type: TipoCalculo; unit_id: string;
@@ -55,7 +57,13 @@ function RailInput({ icon, label, children }: { icon: ReactNode; label: string; 
 function MaterialForm({ initial, editing }: { initial: Form; editing: Material | null }) {
   const qc = useQueryClient();
   const nav = useNavigate();
-  const [f, setF] = useState<Form>(initial);
+  // Salvamento automático: o que foi preenchido fica guardado no navegador até salvar o material.
+  const draftKey = `material:${editing?.id ?? 'novo'}`;
+  const [restored] = useState(() => loadDraft<Partial<Form>>(draftKey));
+  const [restoredAt, setRestoredAt] = useState<number | null>(restored?.savedAt ?? null);
+  const [f, setF] = useState<Form>(() => (restored ? { ...initial, ...restored.data } : initial));
+  const autosave = useAutosave(draftKey, f, initial);
+  const discardDraft = () => { autosave.clear(); setRestoredAt(null); setF(initial); };
   const [photo, setPhoto] = useState<File | null>(null);
   const [previewCm, setPreviewCm] = useState('45');
   const { data: cats } = useCategories();
@@ -85,6 +93,7 @@ function MaterialForm({ initial, editing }: { initial: Form; editing: Material |
       return m;
     },
     onSuccess: () => {
+      autosave.clear();
       ['materials', 'material', 'products', 'dashboard', 'price-table', 'stock'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
       nav('/materiais');
     },
@@ -94,6 +103,7 @@ function MaterialForm({ initial, editing }: { initial: Form; editing: Material |
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+      <DraftNotice restoredAt={restoredAt} savedAt={null} onDiscard={discardDraft} note="Se você tinha escolhido uma foto, escolha de novo." className="mb-4" />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_480px]">
         {/* Dados do material */}
         <section className="card p-4 sm:p-5">
@@ -252,9 +262,10 @@ function MaterialForm({ initial, editing }: { initial: Form; editing: Material |
 
       {err && <div className="mt-4"><ErrorBox error={err} /></div>}
       <div className="mt-6 flex flex-wrap justify-center gap-5">
-        <Link to="/materiais" className="btn h-14 w-52 border border-sand-200 bg-white text-[19px] shadow-sm hover:bg-sand-50"><X size={22} /> Cancelar</Link>
+        <Link to="/materiais" onClick={autosave.clear} className="btn h-14 w-52 border border-sand-200 bg-white text-[19px] shadow-sm hover:bg-sand-50"><X size={22} /> Cancelar</Link>
         <button className="btn-primary h-14 w-72 text-[19px]" disabled={save.isPending}><Save size={22} /> {save.isPending ? 'Salvando…' : 'Salvar material'}</button>
       </div>
+      <DraftNotice restoredAt={null} savedAt={autosave.savedAt} onDiscard={discardDraft} className="mt-3 justify-center" />
     </form>
   );
 }

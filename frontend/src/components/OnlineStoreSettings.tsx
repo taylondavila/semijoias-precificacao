@@ -4,6 +4,8 @@ import { Check, ExternalLink, Plus, Trash2 } from 'lucide-react';
 import { api } from '../lib/api';
 import type { StoreSettingsAdmin } from '../lib/types';
 import { Card, ErrorBox, Field, Input, NumInput, Spinner, Toggle, fieldError } from './ui';
+import { DraftNotice } from './DraftNotice';
+import { loadDraft, useAutosave } from '../lib/draft';
 
 /** Configurações da loja virtual: faixa de avisos, banner, WhatsApp, frete e parcelamento. */
 export default function OnlineStoreSettings() {
@@ -11,10 +13,19 @@ export default function OnlineStoreSettings() {
   const { data } = useQuery({ queryKey: ['store-settings'], queryFn: () => api.get<StoreSettingsAdmin>('/settings/store') });
   const [f, setF] = useState<StoreSettingsAdmin | null>(null);
   const [saved, setSaved] = useState(false);
-  useEffect(() => { if (data && !f) setF(data); }, [data, f]);
+  // Salvamento automático: as alterações ficam guardadas no navegador até clicar em salvar.
+  const [restoredAt, setRestoredAt] = useState<number | null>(null);
+  const autosave = useAutosave('loja-virtual', f, data ?? null);
+  useEffect(() => {
+    if (!data || f) return;
+    const d = loadDraft<Partial<StoreSettingsAdmin>>('loja-virtual');
+    setF(d ? { ...data, store_enabled: d.data.store_enabled ?? data.store_enabled, config: { ...data.config, ...(d.data.config ?? {}) } } : data);
+    setRestoredAt(d?.savedAt ?? null);
+  }, [data, f]);
+  const discardDraft = () => { autosave.clear(); setRestoredAt(null); if (data) setF(data); };
   const save = useMutation({
     mutationFn: () => api.put<StoreSettingsAdmin>('/settings/store', f),
-    onSuccess: (s) => { qc.setQueryData(['store-settings'], s); setF(s); setSaved(true); setTimeout(() => setSaved(false), 2000); },
+    onSuccess: (s) => { autosave.clear(); setRestoredAt(null); qc.setQueryData(['store-settings'], s); setF(s); setSaved(true); setTimeout(() => setSaved(false), 2000); },
   });
   if (!f) return <Spinner />;
   const c = f.config;
@@ -29,6 +40,7 @@ export default function OnlineStoreSettings() {
     <Card title="Loja virtual" className="xl:col-span-2"
       actions={<a href="/loja" target="_blank" rel="noreferrer" className="btn-ghost text-sm"><ExternalLink size={15} /> Abrir loja</a>}>
       <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+        <DraftNotice restoredAt={restoredAt} savedAt={null} onDiscard={discardDraft} />
         <div className="rounded-lg bg-sand-50 p-3">
           <Toggle checked={f.store_enabled} onChange={(v) => setF({ ...f, store_enabled: v })} label={<span className="font-medium">Loja virtual ativa (visível em /loja)</span>} />
           <p className="mt-1 pl-6 text-xs text-muted">Só aparecem os produtos marcados como “Publicar na loja” e com preço calculado. Custo e margem nunca são exibidos.</p>
@@ -145,7 +157,10 @@ export default function OnlineStoreSettings() {
         </div>
 
         {err && <ErrorBox error={err} />}
-        <div className="flex justify-end"><button className="btn-primary" disabled={save.isPending}>{saved ? <><Check size={16} /> Salvo</> : 'Salvar loja virtual'}</button></div>
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <DraftNotice restoredAt={null} savedAt={autosave.savedAt} onDiscard={discardDraft} />
+          <button className="btn-primary" disabled={save.isPending}>{saved ? <><Check size={16} /> Salvo</> : 'Salvar loja virtual'}</button>
+        </div>
       </form>
     </Card>
   );
