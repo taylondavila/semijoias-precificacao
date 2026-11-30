@@ -52,12 +52,15 @@ export interface StoreConfigAdmin {
   contact_email: string | null; instagram: string | null;
   gift_wrap_price: Dec | null; pix_discount_pct: Dec | null; payment_methods: ('pix' | 'cartao' | 'boleto')[]; order_prefix: string | null;
   order_expiry_hours: number | null; payment_instructions: string | null;
+  emails_enabled: boolean; order_notify_email: string | null;
 }
 export interface Coupon {
   id: number; code: string; type: 'percentual' | 'fixo'; value: Dec; min_subtotal: Dec | null; starts_at: string | null; ends_at: string | null;
   max_uses: number | null; used_count: number; active: boolean;
 }
-export interface StoreSettingsAdmin { store_enabled: boolean; config: StoreConfigAdmin; payments?: { mercadopago: boolean; webhook_signature: boolean; webhook_url: string } }
+export interface StoreSettingsAdmin { store_enabled: boolean; config: StoreConfigAdmin; payments?: { mercadopago: boolean; webhook_signature: boolean; webhook_url: string };
+  emails?: { configured: boolean; from: string | null };
+}
 
 export interface StockMovement {
   id: number; item_type: string; item_id: number; item?: { id: number; name: string; sku?: string } | null; type: string;

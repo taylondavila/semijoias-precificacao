@@ -23,6 +23,8 @@ Route::prefix('store')->middleware('throttle:store')->group(function () {
     // Conta da cliente (token próprio, separado do painel).
     Route::post('/account/register', [Store\AccountController::class, 'register'])->middleware('throttle:store-auth');
     Route::post('/account/login', [Store\AccountController::class, 'login'])->middleware('throttle:store-auth');
+    Route::post('/account/forgot', [Store\AccountController::class, 'forgot'])->middleware('throttle:store-auth');
+    Route::post('/account/reset', [Store\AccountController::class, 'reset'])->middleware('throttle:store-auth');
     Route::prefix('account')->middleware('customer')->group(function () {
         Route::get('/', [Store\AccountController::class, 'me']);
         Route::put('/', [Store\AccountController::class, 'update']);
@@ -87,5 +89,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/settings', [Api\SettingController::class, 'update']);
     Route::get('/settings/store', [Api\SettingController::class, 'store']);
     Route::put('/settings/store', [Api\SettingController::class, 'updateStore']);
+    Route::post('/settings/store/test-email', [Api\SettingController::class, 'testEmail'])->middleware('throttle:auth');
     Route::post('/settings/logo', [Api\SettingController::class, 'logo']);
 });

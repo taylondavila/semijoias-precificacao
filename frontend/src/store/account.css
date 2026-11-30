@@ -17,6 +17,17 @@
 .lj-senha input { padding-right: 76px !important; }
 .lj-senha button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: 0; font-size: 13px; font-weight: 700; color: var(--vinho-700); cursor: pointer; padding: 6px 8px; }
 
+/* Esqueci a senha */
+.lj-conta-auth__esqueci { align-self: flex-start; background: none; border: 0; padding: 0; font-size: 14px; font-weight: 700; color: var(--vinho-700); text-decoration: underline; cursor: pointer; }
+.lj-conta-esqueci { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px dashed var(--ouro-500); border-radius: 10px; background: #fffaf2; font-size: 14px; }
+.lj-conta-esqueci p { margin: 0; display: flex; gap: 8px; align-items: flex-start; }
+.lj-conta-esqueci p .lj-icon { width: 18px; height: 18px; color: var(--ouro-icone); flex: none; margin-top: 1px; }
+.lj-conta-esqueci a { text-decoration: underline; font-weight: 700; }
+.lj-conta-esqueci .lj-btn-contorno { min-height: 42px; justify-content: center; }
+.lj-conta-auth__grade--um { grid-template-columns: minmax(0, 480px); justify-content: center; }
+.lj-conta-auth__grade--um .lj-conta-card { display: flex; }
+.lj-erro a { text-decoration: underline; font-weight: 700; }
+
 /* Área logada */
 .lj-conta { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 18px; }
 .lj-conta__menu { background: #fff; border: 1px solid var(--linha); border-radius: 12px; padding: 18px; position: sticky; top: 16px; }

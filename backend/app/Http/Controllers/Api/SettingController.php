@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Services\Store\StoreMail;
 use App\Services\StoreContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -37,7 +38,7 @@ class SettingController extends Controller
     {
         $s = Setting::current();
 
-        return ['store_enabled' => $s->store_enabled, 'config' => $ctx->config($s), 'payments' => $this->paymentsInfo()];
+        return ['store_enabled' => $s->store_enabled, 'config' => $ctx->config($s), 'payments' => $this->paymentsInfo(), 'emails' => $this->emailsInfo()];
     }
 
     /** Só diz se as chaves existem; nunca devolve as chaves. */
@@ -50,6 +51,21 @@ class SettingController extends Controller
             'webhook_signature' => filled(config('services.mercadopago.webhook_secret')),
             'webhook_url' => $p->webhookUrl(),
         ];
+    }
+
+    private function emailsInfo(): array
+    {
+        return ['configured' => StoreMail::configured(), 'from' => StoreMail::configured() ? config('mail.from.address') : null];
+    }
+
+    /** Envia um e-mail de teste para quem está logada no painel. */
+    public function testEmail(Request $request, StoreMail $mail)
+    {
+        abort_unless(StoreMail::configured(), 422, 'O envio de e-mails ainda não foi configurado no servidor (variáveis MAIL_ no Easypanel).');
+        $error = $mail->test(Setting::current(), $request->user()->email);
+        abort_if($error, 422, 'Não foi possível enviar: '.$error);
+
+        return ['message' => 'E-mail de teste enviado para '.$request->user()->email.'.'];
     }
 
     public function updateStore(Request $request, StoreContext $ctx)
@@ -86,6 +102,8 @@ class SettingController extends Controller
             'config.order_prefix' => ['nullable', 'string', 'max:10', 'regex:/^[A-Za-z0-9]+$/'],
             'config.order_expiry_hours' => ['nullable', 'integer', 'min:1', 'max:720'],
             'config.payment_instructions' => ['nullable', 'string', 'max:300'],
+            'config.emails_enabled' => ['nullable', 'boolean'],
+            'config.order_notify_email' => ['nullable', 'email', 'max:160'],
         ]);
         $cfg = array_intersect_key($data['config'], StoreContext::DEFAULTS);
         if (isset($cfg['whatsapp'])) {
@@ -100,7 +118,7 @@ class SettingController extends Controller
         $s = Setting::current();
         $s->update(['store_enabled' => $data['store_enabled'], 'store_config' => $cfg]);
 
-        return ['store_enabled' => $s->store_enabled, 'config' => $ctx->config($s), 'payments' => $this->paymentsInfo()];
+        return ['store_enabled' => $s->store_enabled, 'config' => $ctx->config($s), 'payments' => $this->paymentsInfo(), 'emails' => $this->emailsInfo()];
     }
 
     public function logo(Request $request)

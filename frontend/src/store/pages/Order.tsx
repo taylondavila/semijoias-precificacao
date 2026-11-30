@@ -178,6 +178,7 @@ export function OrderSuccess() {
                 {o.expires_at && <small>A reserva das peças vale até {dateBR(o.expires_at)}.</small>}
               </div>
             )}
+            {cfg?.emails && <p>Enviamos a confirmação para <strong>{o.customer.email}</strong>.</p>}
             <CreateAccountBox o={o} token={token} />
             <div className="lj-sucesso__acoes">
               {wa && !o.payment && <a href={wa} className="lj-btn-whats" target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" /> Combinar pagamento pelo WhatsApp</a>}

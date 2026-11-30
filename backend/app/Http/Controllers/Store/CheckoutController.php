@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Services\Payments\OrderPayments;
 use App\Services\Store\Checkout;
 use App\Services\Store\OrderPresenter;
+use App\Services\Store\StoreMail;
 use App\Services\StoreContext;
 use App\Support\Cpf;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ use Throwable;
 /** Carrinho, checkout e consulta de pedido (público). */
 class CheckoutController extends Controller
 {
-    public function __construct(private Checkout $checkout, private StoreContext $store, private OrderPayments $payments, private OrderPresenter $presenter) {}
+    public function __construct(private Checkout $checkout, private StoreContext $store, private OrderPayments $payments, private OrderPresenter $presenter, private StoreMail $mail) {}
 
     private function cartRules(): array
     {
@@ -75,6 +76,7 @@ class CheckoutController extends Controller
             $this->rememberCheckoutData($customer, $data);
         }
         $order = $this->payments->start($order)->load('items');
+        $this->mail->orderPlaced($order);
 
         return response()->json(['number' => $order->number, 'token' => $order->access_token, 'order' => $this->present($order)], 201);
     }

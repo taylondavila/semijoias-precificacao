@@ -13,12 +13,16 @@ use Illuminate\Support\Facades\DB;
  */
 class OrderStatus
 {
-    public function __construct(private StockService $stock) {}
+    public function __construct(private StockService $stock, private StoreMail $mail) {}
 
     public function change(Order $order, string $status, ?string $tracking = null, ?string $notes = null): Order
     {
-        return DB::transaction(function () use ($order, $status, $tracking, $notes) {
+        $old = null;
+        $oldTracking = null;
+        $result = DB::transaction(function () use ($order, $status, $tracking, $notes, &$old, &$oldTracking) {
             $order = Order::query()->lockForUpdate()->findOrFail($order->id);
+            $old = $order->status;
+            $oldTracking = $order->tracking_code;
             $paid = in_array($status, Order::PAID, true);
 
             if ($paid && ! $order->stock_deducted) {
@@ -65,5 +69,9 @@ class OrderStatus
 
             return $order->load('items');
         });
+        // Avisa a cliente (pagamento aprovado, envio com rastreio, cancelamento).
+        $this->mail->statusChanged($result, $old, $oldTracking);
+
+        return $result;
     }
 }
