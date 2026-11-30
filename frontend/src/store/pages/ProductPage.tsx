@@ -221,7 +221,7 @@ export default function ProductPage() {
       <div className="lj-vazio lj-vazio--pagina">
         <h1>Produto não encontrado</h1>
         <p>Ele pode ter sido removido ou o link está incorreto.</p>
-        <Link to="/loja/produtos" className="lj-btn-vinho">Ver todos os produtos</Link>
+        <Link to="/produtos" className="lj-btn-vinho">Ver todos os produtos</Link>
       </div>
     );
   }
@@ -246,13 +246,13 @@ export default function ProductPage() {
   };
   const buyNow = () => {
     add(p, qty);
-    nav('/loja/carrinho');
+    nav('/carrinho');
   };
 
   return (
     <div className="lj-produto">
       <nav className="lj-trilha" aria-label="Você está em">
-        <Link to="/loja"><Icon name="home" /> Início</Link>
+        <Link to="/"><Icon name="home" /> Início</Link>
         <Icon name="chevron-right" className="lj-trilha__sep" />
         {p.category && (
           <>
@@ -409,7 +409,7 @@ export default function ProductPage() {
           <div className="lj-relacionados__cab">
             <h2>Produtos Relacionados</h2>
             <span className="lj-relacionados__linha" />
-            <Link to={p.category ? categoryUrl(p.category.slug) : '/loja/produtos'} className="lj-titulo__link">
+            <Link to={p.category ? categoryUrl(p.category.slug) : '/produtos'} className="lj-titulo__link">
               Ver todos <Icon name="arrow-right" />
             </Link>
           </div>

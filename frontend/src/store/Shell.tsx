@@ -32,7 +32,7 @@ export function Logo({ cfg }: { cfg?: StoreConfig }) {
   const name = cfg?.store_name ?? 'Luxo Semi Joias';
   const [first, ...rest] = name.split(' ');
   return (
-    <Link to="/loja" className="lj-logo" aria-label={`${name}, página inicial`}>
+    <Link to="/" className="lj-logo" aria-label={`${name}, página inicial`}>
       {cfg?.logo_url ? <img src={cfg.logo_url} alt="" className="lj-logo__img" /> : <Icon name="diamond-logo" className="lj-logo__ico" />}
       <span className="lj-logo__texto">
         <span className="lj-logo__a">{first}</span>
@@ -69,7 +69,7 @@ function SearchForm({ className = '' }: { className?: string }) {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const term = q.trim();
-    nav(term ? `/loja/produtos?q=${encodeURIComponent(term)}` : '/loja/produtos');
+    nav(term ? `/produtos?q=${encodeURIComponent(term)}` : '/produtos');
   };
   return (
     <form className={`lj-busca ${className}`} role="search" onSubmit={submit}>
@@ -94,20 +94,20 @@ function CategoryMenu({ cfg, onNavigate }: { cfg?: StoreConfig; onNavigate?: () 
     <ul className="lj-cats__lista">
       {cats.map((c) => (
         <li key={c.slug}>
-          <NavLink to={`/loja/categoria/${c.slug}`} className="lj-cats__link" onClick={onNavigate}>
+          <NavLink to={`/categoria/${c.slug}`} className="lj-cats__link" onClick={onNavigate}>
             <Icon name={categoryIcon(c.slug)} className="lj-cats__ico" />
             {c.name}
           </NavLink>
         </li>
       ))}
       <li>
-        <Link to="/loja/produtos?promocao=1" className="lj-cats__link" onClick={onNavigate}>
+        <Link to="/produtos?promocao=1" className="lj-cats__link" onClick={onNavigate}>
           <Icon name="percent" className="lj-cats__ico" />
           Promoções
         </Link>
       </li>
       <li>
-        <Link to="/loja/produtos?ordem=novidades" className="lj-cats__link" onClick={onNavigate}>
+        <Link to="/produtos?ordem=novidades" className="lj-cats__link" onClick={onNavigate}>
           <Icon name="sparkle" className="lj-cats__ico" />
           Novidades
         </Link>
@@ -136,9 +136,9 @@ function AllCategories({ cfg }: { cfg?: StoreConfig }) {
       </button>
       {open && (
         <div className="lj-todas__painel">
-          <Link to="/loja/produtos" className="lj-todas__item">Todos os produtos</Link>
+          <Link to="/produtos" className="lj-todas__item">Todos os produtos</Link>
           {(cfg?.categories ?? []).map((c) => (
-            <Link key={c.slug} to={`/loja/categoria/${c.slug}`} className="lj-todas__item">
+            <Link key={c.slug} to={`/categoria/${c.slug}`} className="lj-todas__item">
               <Icon name={categoryIcon(c.slug)} className="lj-todas__item-ico" />
               {c.name}
             </Link>
@@ -175,20 +175,20 @@ function Header({ cfg }: { cfg?: StoreConfig }) {
           <Logo cfg={cfg} />
           <SearchForm className="lj-busca--desk" />
           <div className="lj-acoes">
-            <Link to="/loja/conta" className="lj-acao lj-acao--conta">
+            <Link to="/conta" className="lj-acao lj-acao--conta">
               <Icon name="user" className="lj-acao__ico" />
               <span className="lj-acao__txt">
                 {customer ? (<><strong>Olá, {customer.name.trim().split(/\s+/)[0]}</strong><span>Minha conta</span></>) : (<><strong>Entrar</strong><span>ou Cadastrar</span></>)}
               </span>
             </Link>
-            <Link to="/loja/favoritos" className="lj-acao lj-acao--col" aria-label={`Favoritos (${favorites.length})`}>
+            <Link to="/favoritos" className="lj-acao lj-acao--col" aria-label={`Favoritos (${favorites.length})`}>
               <span className="lj-acao__icone">
                 <Icon name="heart" className="lj-acao__ico" />
                 <span className="lj-badge">{favorites.length}</span>
               </span>
               <span className="lj-acao__rot">Favoritos</span>
             </Link>
-            <Link to="/loja/carrinho" className="lj-acao lj-acao--col" aria-label={`Carrinho (${count} itens)`}>
+            <Link to="/carrinho" className="lj-acao lj-acao--col" aria-label={`Carrinho (${count} itens)`}>
               <span className="lj-acao__icone">
                 <Icon name="cart" className="lj-acao__ico" />
                 <span className="lj-badge">{count}</span>
@@ -216,12 +216,12 @@ function Header({ cfg }: { cfg?: StoreConfig }) {
                 <Icon name="x" />
               </button>
             </div>
-            <Link to="/loja/produtos" className="lj-gaveta__todos">Todos os produtos</Link>
+            <Link to="/produtos" className="lj-gaveta__todos">Todos os produtos</Link>
             <CategoryMenu cfg={cfg} onNavigate={() => setDrawer(false)} />
             <div className="lj-gaveta__rodape">
-              <Link to="/loja/conta">{customer ? 'Minha conta' : 'Entrar ou cadastrar'}</Link>
-              <Link to="/loja/favoritos">Favoritos</Link>
-              <Link to="/loja/contato">Contato</Link>
+              <Link to="/conta">{customer ? 'Minha conta' : 'Entrar ou cadastrar'}</Link>
+              <Link to="/favoritos">Favoritos</Link>
+              <Link to="/contato">Contato</Link>
             </div>
           </div>
         </div>
@@ -242,17 +242,17 @@ function Footer({ cfg }: { cfg?: StoreConfig }) {
         </div>
         <div>
           <h3>Institucional</h3>
-          <Link to="/loja/contato">Fale conosco</Link>
-          <Link to="/loja/trocas-e-devolucoes">Trocas e devoluções</Link>
-          <Link to="/loja/privacidade">Política de privacidade</Link>
-          <Link to="/loja/termos">Termos de uso</Link>
+          <Link to="/contato">Fale conosco</Link>
+          <Link to="/trocas-e-devolucoes">Trocas e devoluções</Link>
+          <Link to="/privacidade">Política de privacidade</Link>
+          <Link to="/termos">Termos de uso</Link>
         </div>
         <div>
           <h3>Minha conta</h3>
-          <Link to="/loja/conta">{customer ? 'Meus pedidos' : 'Entrar ou cadastrar'}</Link>
-          <Link to="/loja/favoritos">Favoritos</Link>
-          <Link to="/loja/carrinho">Carrinho</Link>
-          <Link to="/loja/rastreio">Rastrear pedido</Link>
+          <Link to="/conta">{customer ? 'Meus pedidos' : 'Entrar ou cadastrar'}</Link>
+          <Link to="/favoritos">Favoritos</Link>
+          <Link to="/carrinho">Carrinho</Link>
+          <Link to="/rastreio">Rastrear pedido</Link>
         </div>
         <div>
           <h3>Atendimento</h3>
@@ -284,7 +284,7 @@ function Footer({ cfg }: { cfg?: StoreConfig }) {
 function WhatsAppFloat({ cfg }: { cfg?: StoreConfig }) {
   const loc = useLocation();
   if (!cfg?.whatsapp) return null;
-  const onProduct = loc.pathname.startsWith('/loja/produto/');
+  const onProduct = loc.pathname.startsWith('/produto/');
   const msg = onProduct ? `${cfg.whatsapp_message} Tenho uma dúvida sobre este produto: ${window.location.href}` : cfg.whatsapp_message;
   const href = whatsappLink(cfg.whatsapp, msg)!;
   return (
@@ -310,7 +310,7 @@ function AddedToast() {
         <span>{lastAdded.name}</span>
         <span className="lj-toast__sub">Subtotal: {brl(subtotal)}</span>
       </div>
-      <Link to="/loja/carrinho" className="lj-toast__btn" onClick={dismissAdded}>Ver carrinho</Link>
+      <Link to="/carrinho" className="lj-toast__btn" onClick={dismissAdded}>Ver carrinho</Link>
       <button type="button" className="lj-toast__x" aria-label="Fechar" onClick={dismissAdded}>
         <Icon name="x" />
       </button>

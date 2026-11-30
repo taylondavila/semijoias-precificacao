@@ -122,7 +122,7 @@ function BannerModal({ banner, onClose }: { banner: AdminBanner | null | 'new'; 
             <Field label="Título" error={fieldError(err, 'title')}><Input value={f.title} maxLength={80} onChange={(e) => set({ title: e.target.value })} /></Field>
             <Field label="Destaque (em dourado)" error={fieldError(err, 'highlight')}><Input value={f.highlight} maxLength={40} onChange={(e) => set({ highlight: e.target.value })} /></Field>
             <Field label="Texto de apoio" className="sm:col-span-2" error={fieldError(err, 'subtitle')}><Input value={f.subtitle} maxLength={160} onChange={(e) => set({ subtitle: e.target.value })} /></Field>
-            <Field label="Link" hint="Ex.: /loja/categoria/colares ou https://…" error={fieldError(err, 'link')}><Input value={f.link} maxLength={200} placeholder="/loja/produtos" onChange={(e) => set({ link: e.target.value.trim() })} /></Field>
+            <Field label="Link" hint="Ex.: /loja/categoria/colares (página da sua loja) ou https://…" error={fieldError(err, 'link')}><Input value={f.link} maxLength={200} placeholder="/loja/produtos" onChange={(e) => set({ link: e.target.value.trim() })} /></Field>
             <Field label="Texto do botão" hint="Aparece quando há título e link" error={fieldError(err, 'button_label')}><Input value={f.button_label} maxLength={30} placeholder="Comprar Agora" onChange={(e) => set({ button_label: e.target.value })} /></Field>
           </div>
         </div>

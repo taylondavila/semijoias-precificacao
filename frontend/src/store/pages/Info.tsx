@@ -12,7 +12,7 @@ function Page({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="lj-pagina lj-pagina--texto">
       <nav className="lj-trilha" aria-label="Você está em">
-        <Link to="/loja"><Icon name="home" /> Início</Link>
+        <Link to="/"><Icon name="home" /> Início</Link>
         <Icon name="chevron-right" className="lj-trilha__sep" />
         <strong>{title}</strong>
       </nav>
@@ -106,7 +106,7 @@ export function NotFound() {
   return (
     <div className="lj-vazio lj-vazio--pagina">
       <h1>Página não encontrada</h1>
-      <Link to="/loja" className="lj-btn-vinho">Voltar para a loja</Link>
+      <Link to="/" className="lj-btn-vinho">Voltar para a loja</Link>
     </div>
   );
 }

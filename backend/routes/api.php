@@ -10,7 +10,7 @@ Route::post('/forgot', [Api\AuthController::class, 'forgot'])->middleware('throt
 Route::post('/reset', [Api\AuthController::class, 'reset'])->middleware('throttle:auth');
 
 // Loja virtual (público, sem login)
-Route::prefix('store')->middleware('throttle:store')->group(function () {
+Route::prefix('store')->middleware(['throttle:store', 'store'])->group(function () {
     Route::get('/config', [Store\CatalogController::class, 'config']);
     Route::get('/home', [Store\CatalogController::class, 'home']);
     Route::get('/products', [Store\CatalogController::class, 'products']);

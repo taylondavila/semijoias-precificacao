@@ -38,15 +38,13 @@ class SettingController extends Controller
     {
         $s = Setting::current();
 
-        return ['store_enabled' => $s->store_enabled, 'config' => $ctx->config($s), 'payments' => $this->paymentsInfo(), 'emails' => $this->emailsInfo(), 'public_store' => $this->publicStore($ctx, $s)];
+        return ['store_enabled' => $s->store_enabled, 'config' => $ctx->config($s), 'payments' => $this->paymentsInfo(), 'emails' => $this->emailsInfo(), ...$this->storeAddress($s)];
     }
 
-    /** Se a loja pública (/loja) é desta conta ou de outra. */
-    private function publicStore(StoreContext $ctx, Setting $s): array
+    /** Endereço da loja desta conta (/loja/{slug}). */
+    private function storeAddress(Setting $s): array
     {
-        $public = $ctx->settings();
-
-        return ['mine' => $public?->user_id === $s->user_id, 'other_name' => $public && $public->user_id !== $s->user_id ? ($public->store_name ?: 'outra conta') : null];
+        return ['store_slug' => $s->ensureSlug(), 'store_url' => StoreContext::storeUrl($s)];
     }
 
     /** Só diz se as chaves existem; nunca devolve as chaves. */
@@ -117,7 +115,13 @@ class SettingController extends Controller
             'config.google_site_verification' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/'],
             'config.ga4_id' => ['nullable', 'string', 'regex:/^G-[A-Z0-9]{4,15}$/'],
             'config.meta_pixel_id' => ['nullable', 'string', 'regex:/^\\d{6,20}$/'],
+            'store_slug' => ['sometimes', 'nullable', 'string', 'min:3', 'max:60', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/',
+                \Illuminate\Validation\Rule::notIn(Setting::RESERVED_SLUGS),
+                \Illuminate\Validation\Rule::unique('settings', 'store_slug')->ignore(Setting::current()->id)],
         ], [
+            'store_slug.regex' => 'Use só letras minúsculas, números e hífen (ex.: luxo-semi-joias).',
+            'store_slug.unique' => 'Este endereço já é usado por outra loja.',
+            'store_slug.not_in' => 'Este endereço é reservado. Escolha outro.',
             'config.google_site_verification.regex' => 'Cole só o código do Search Console (o valor de content="…").',
             'config.ga4_id.regex' => 'O ID do Google Analytics tem o formato G-XXXXXXXXXX.',
             'config.meta_pixel_id.regex' => 'O ID do Pixel tem só números.',
@@ -134,8 +138,11 @@ class SettingController extends Controller
         }
         $s = Setting::current();
         $s->update(['store_enabled' => $data['store_enabled'], 'store_config' => $cfg]);
+        if (filled($data['store_slug'] ?? null) && $data['store_slug'] !== $s->store_slug) {
+            $s->update(['store_slug' => $data['store_slug']]);
+        }
 
-        return ['store_enabled' => $s->store_enabled, 'config' => $ctx->config($s), 'payments' => $this->paymentsInfo(), 'emails' => $this->emailsInfo(), 'public_store' => $this->publicStore($ctx, $s)];
+        return ['store_enabled' => $s->store_enabled, 'config' => $ctx->config($s), 'payments' => $this->paymentsInfo(), 'emails' => $this->emailsInfo(), ...$this->storeAddress($s)];
     }
 
     public function logo(Request $request)

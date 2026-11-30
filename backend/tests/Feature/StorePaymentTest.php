@@ -32,7 +32,7 @@ class StorePaymentTest extends TestCase
         ]);
         $this->owner = User::factory()->create();
         app(AccountSetup::class)->run($this->owner);
-        Setting::withoutGlobalScopes()->where('user_id', $this->owner->id)->update(['store_enabled' => true, 'store_name' => 'Luxo Semi Joias']);
+        Setting::withoutGlobalScopes()->where('user_id', $this->owner->id)->update(['store_enabled' => true, 'store_name' => 'Luxo Semi Joias', 'store_slug' => 'luxo-semi-joias']);
         Sanctum::actingAs($this->owner);
         $r = $this->postJson('/api/products', [
             'name' => 'Colar Teste', 'sku' => 'COL-T', 'type' => 'revenda', 'purchase_cost' => 20, 'pricing_method' => 'markup',
@@ -112,7 +112,7 @@ class StorePaymentTest extends TestCase
         $c = $this->order('cartao');
         $this->assertSame('https://mp/checkout', $c['order']['payment']['checkout_url']);
         Http::assertSent(fn ($req) => str_ends_with($req->url(), '/checkout/preferences')
-            && $req['external_reference'] === $c['number'] && str_contains($req['back_urls']['success'], "/loja/pedido/{$c['number']}?token="));
+            && $req['external_reference'] === $c['number'] && str_contains($req['back_urls']['success'], "/pedido/{$c['number']}?token="));
         $this->assertStringNotContainsString('cpf', json_encode($c['order']['payment']));
     }
 

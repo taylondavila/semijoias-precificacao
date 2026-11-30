@@ -36,7 +36,7 @@ class StoreMail
 
     public static function orderUrl(Order $o): string
     {
-        return self::publicUrl('/loja/pedido/'.rawurlencode($o->number).'?token='.$o->access_token);
+        return StoreContext::storeUrl($o->user_id, '/pedido/'.rawurlencode($o->number).'?token='.$o->access_token);
     }
 
     private function store(Setting $s): array
@@ -46,7 +46,7 @@ class StoreMail
         return [
             'name' => $s->store_name ?: config('app.name'),
             'logo' => $s->logo_url,
-            'url' => self::publicUrl('/loja'),
+            'url' => StoreContext::storeUrl($s),
             'contact_email' => $cfg['contact_email'],
             'whatsapp' => $cfg['whatsapp'],
             'instagram' => $cfg['instagram'],
@@ -121,7 +121,7 @@ class StoreMail
         if (! $s) {
             return;
         }
-        $url = self::publicUrl('/loja/conta/redefinir?'.http_build_query(['email' => $c->email, 'token' => $token]));
+        $url = StoreContext::storeUrl($s, '/conta/redefinir?'.http_build_query(['email' => $c->email, 'token' => $token]));
         $this->send($c->email, 'Redefinir sua senha', 'password-reset', ['customer' => $c, 'url' => $url], $this->store($s));
     }
 

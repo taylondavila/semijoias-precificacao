@@ -34,6 +34,7 @@ class CatalogController extends Controller
 
         return [
             'store_name' => $s->store_name,
+            'slug' => $s->ensureSlug(),
             'logo_url' => $s->logo_url,
             'promo_messages' => array_values(array_filter($cfg['promo_messages'] ?? [])),
             'hero' => $cfg['hero'],

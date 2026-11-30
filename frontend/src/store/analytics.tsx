@@ -189,7 +189,7 @@ export function StoreAnalytics() {
     <div className="lj-cookies" role="region" aria-label="Aviso de cookies">
       <p>
         Usamos cookies para entender como a loja é usada e melhorar sua experiência. Você escolhe se aceita.{' '}
-        <Link to="/loja/privacidade">Política de Privacidade</Link>
+        <Link to="/privacidade">Política de Privacidade</Link>
       </p>
       <div className="lj-cookies__botoes">
         <button type="button" className="lj-cookies__recusar" onClick={() => setConsent('denied')}>Recusar</button>

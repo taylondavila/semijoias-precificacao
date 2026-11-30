@@ -6,10 +6,9 @@ use App\Models\Setting;
 use App\Models\User;
 
 /**
- * Descobre qual conta do sistema de precificação é dona da loja virtual.
- *
- * Ordem: STORE_OWNER_EMAIL (variável de ambiente), senão a primeira conta
- * com "Loja virtual ativa" ligada nas configurações.
+ * Qual loja (conta) está sendo atendida nesta requisição. Cada conta tem a própria
+ * loja em /loja/{store_slug}; a API da loja recebe o slug no cabeçalho X-Loja.
+ * Sem slug (links antigos), vale a loja padrão: STORE_OWNER_EMAIL ou a primeira conta real com loja ativa.
  */
 class StoreContext
 {
@@ -62,23 +61,56 @@ class StoreContext
 
     private ?Setting $settings = null;
 
+    /** Loja pedida pelo endereço (/loja/{slug}) ou pelo cabeçalho X-Loja da API. */
+    public function useSlug(?string $slug): void
+    {
+        $this->loaded = true;
+        // Lojas ligadas que ainda não ganharam endereço (contas antigas) recebem um agora.
+        Setting::withoutGlobalScopes()->whereNull('store_slug')->where('store_enabled', true)->get()->each->ensureSlug();
+        $this->settings = $slug === null ? $this->defaultStore() : Setting::withoutGlobalScopes()
+            ->where('store_slug', mb_strtolower($slug))->where('store_enabled', true)->first();
+    }
+
     public function settings(): ?Setting
     {
         if (! $this->loaded) {
             $this->loaded = true;
-            $email = config('store.owner_email');
-            if ($email) {
-                $userId = User::where('email', $email)->value('id');
-                $this->settings = $userId ? Setting::withoutGlobalScopes()->firstOrCreate(['user_id' => $userId]) : null;
-            } else {
-                // Sem STORE_OWNER_EMAIL: a loja ativa de uma conta real tem prioridade sobre a conta de demonstração.
-                $this->settings = Setting::withoutGlobalScopes()->where('store_enabled', true)
-                    ->orderByRaw('CASE WHEN user_id IN (SELECT id FROM users WHERE email = ?) THEN 1 ELSE 0 END', [self::DEMO_EMAIL])
-                    ->orderBy('id')->first();
-            }
+            $this->settings = $this->defaultStore();
         }
 
         return $this->settings;
+    }
+
+    /**
+     * Loja usada quando o endereço não diz qual é (links antigos /loja/...).
+     * STORE_OWNER_EMAIL define; sem ele, a primeira conta real com loja ativa (a demo fica por último).
+     */
+    public function defaultStore(): ?Setting
+    {
+        $email = config('store.owner_email');
+        if ($email) {
+            $userId = User::where('email', $email)->value('id');
+
+            return $userId ? Setting::withoutGlobalScopes()->firstOrCreate(['user_id' => $userId]) : null;
+        }
+
+        return Setting::withoutGlobalScopes()->where('store_enabled', true)
+            ->orderByRaw('CASE WHEN user_id IN (SELECT id FROM users WHERE email = ?) THEN 1 ELSE 0 END', [self::DEMO_EMAIL])
+            ->orderBy('id')->first();
+    }
+
+    /** Endereço público da loja de uma conta. */
+    public static function storeUrl(Setting|int $owner, string $path = ''): string
+    {
+        return \App\Services\Store\StoreMail::publicUrl(self::storePath($owner, $path));
+    }
+
+    /** Caminho da loja de uma conta: /loja/{slug}{path}. */
+    public static function storePath(Setting|int $owner, string $path = ''): string
+    {
+        $s = $owner instanceof Setting ? $owner : Setting::withoutGlobalScopes()->firstOrCreate(['user_id' => $owner]);
+
+        return '/loja/'.$s->ensureSlug().$path;
     }
 
     public function ownerId(): int
@@ -108,14 +140,11 @@ class StoreContext
         $issues = [];
         $notes = [];
         $own = Setting::withoutGlobalScopes()->where('user_id', $p->user_id)->first();
-        $public = $this->settings();
         if (! $p->store_active) {
             $issues[] = 'Marque "Publicar na loja" e salve.';
         }
         if (! $own?->store_enabled) {
             $issues[] = 'A loja virtual está desligada. Ligue em Configurações › Loja virtual › Loja no ar.';
-        } elseif ($public && $public->user_id !== $p->user_id) {
-            $issues[] = 'A loja pública está mostrando os produtos de outra conta ('.($public->store_name ?: 'outra loja').'). Desligue a loja na outra conta ou defina STORE_OWNER_EMAIL no servidor.';
         }
         if ($p->pricing_error) {
             $issues[] = 'O preço não pôde ser calculado: '.$p->pricing_error;

@@ -16,7 +16,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Uma loja por requisição: o middleware escolhe (X-Loja ou /loja/{slug}) e todos os serviços usam a mesma.
+        $this->app->scoped(\App\Services\StoreContext::class);
     }
 
     /**

@@ -31,7 +31,7 @@ class StoreEmailTest extends TestCase
         Mail::fake();
         $this->owner = User::factory()->create(['email' => 'dona@example.com']);
         app(AccountSetup::class)->run($this->owner);
-        Setting::withoutGlobalScopes()->where('user_id', $this->owner->id)->update(['store_enabled' => true, 'store_name' => 'Luxo Semi Joias']);
+        Setting::withoutGlobalScopes()->where('user_id', $this->owner->id)->update(['store_enabled' => true, 'store_name' => 'Luxo Semi Joias', 'store_slug' => 'luxo-semi-joias']);
     }
 
     private function guest(): static
@@ -72,7 +72,7 @@ class StoreEmailTest extends TestCase
             }
             $html = $m->render();
             $this->assertStringContainsString("Recebemos seu pedido {$o['number']}", $m->subjectLine);
-            $this->assertStringContainsString('https://loja.example.com/loja/pedido/'.$o['number'].'?token='.$o['token'], $html);
+            $this->assertStringContainsString('https://loja.example.com/loja/luxo-semi-joias/pedido/'.$o['number'].'?token='.$o['token'], $html);
             $this->assertStringContainsString('Colar Coração', $html);
             $this->assertStringNotContainsStringIgnoringCase('custo', $html);
             $this->assertStringNotContainsStringIgnoringCase('margem', $html);
@@ -141,7 +141,7 @@ class StoreEmailTest extends TestCase
             return $m->template === 'password-reset' && $m->hasTo('maria@example.com');
         });
         parse_str(parse_url($url, PHP_URL_QUERY), $q);
-        $this->assertStringStartsWith('https://loja.example.com/loja/conta/redefinir', $url);
+        $this->assertStringStartsWith('https://loja.example.com/loja/luxo-semi-joias/conta/redefinir', $url);
         $this->assertNotSame($q['token'], DB::table('customer_password_resets')->value('token_hash')); // guarda só o hash
 
         // Pedir de novo em seguida não manda outro e-mail.

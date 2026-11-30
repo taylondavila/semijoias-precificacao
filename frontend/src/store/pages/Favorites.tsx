@@ -18,7 +18,7 @@ export default function Favorites() {
       {!favorites.length ? (
         <div className="lj-vazio">
           <p>Toque no coração das peças que você ama para guardá-las aqui.</p>
-          <Link to="/loja/produtos" className="lj-btn-vinho">Ver produtos</Link>
+          <Link to="/produtos" className="lj-btn-vinho">Ver produtos</Link>
         </div>
       ) : (
         <div className="lj-grade lj-grade--catalogo">

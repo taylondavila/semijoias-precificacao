@@ -8,6 +8,7 @@ import { useCart, useCartQuote } from '../cart';
 import { useCustomer, type CustomerAddress } from '../account';
 import { brl, cpfValid, maskCep, maskCpf, maskPhone, onlyDigits, UFS } from '../format';
 import { useSeo } from '../seo';
+import { skey, storeHref } from '../base';
 import { trackBeginCheckout } from '../analytics';
 import { Logo } from '../Shell';
 import { ApiError } from '../../lib/api';
@@ -27,7 +28,7 @@ export interface CheckoutForm {
   street: string; number: string; complement: string; district: string; city: string; state: string;
 }
 const EMPTY: CheckoutForm = { name: '', email: '', cpf: '', phone: '', marketing_opt_in: false, street: '', number: '', complement: '', district: '', city: '', state: '' };
-const FORM_KEY = 'lj_checkout_form';
+const FORM_KEY = skey('lj_checkout_form');
 
 function loadForm(): CheckoutForm {
   try {
@@ -202,7 +203,7 @@ export default function Checkout() {
       if (s === 0 && (!/\S+\s+\S+/.test(f.name.trim()) || !cpfValid(f.cpf) || !f.email.includes('@') || onlyDigits(f.phone).length < 10)) e.x = '1';
       if (s === 1 && (onlyDigits(prefs.cep ?? '').length !== 8 || !f.street.trim() || !f.number.trim() || !f.city.trim() || !f.state)) e.x = '1';
       if (e.x) {
-        nav(`/loja/checkout/${STEPS[s].slug}`, { replace: true });
+        nav(`/checkout/${STEPS[s].slug}`, { replace: true });
         return;
       }
     }
@@ -214,12 +215,12 @@ export default function Checkout() {
     setF((s) => ({ ...s, [k]: v }));
     setErrors((e) => ({ ...e, [k]: '' }));
   };
-  const go = (i: number) => nav(`/loja/checkout/${STEPS[i].slug}`);
+  const go = (i: number) => nav(`/checkout/${STEPS[i].slug}`);
 
   const methods = useMemo(() => q?.payment.methods ?? cfg?.payment_methods ?? ['pix'], [q, cfg]);
 
-  if (cfgError) return <Navigate to="/loja" replace />;
-  if (!items.length && !placing) return <Navigate to="/loja/carrinho" replace />;
+  if (cfgError) return <Navigate to="/" replace />;
+  if (!items.length && !placing) return <Navigate to="/carrinho" replace />;
 
   const lookupCep = async (raw: string) => {
     const d = onlyDigits(raw);
@@ -296,11 +297,11 @@ export default function Checkout() {
       clear();
       // Cartão: segue para o ambiente seguro do Mercado Pago; a volta cai na página do pedido.
       if (r.order.payment?.checkout_url) {
-        window.history.replaceState(null, '', `/loja/pedido/${r.number}?token=${r.token}`);
+        window.history.replaceState(null, '', storeHref(`/pedido/${r.number}?token=${r.token}`));
         window.location.assign(r.order.payment.checkout_url);
         return;
       }
-      nav(`/loja/pedido/${r.number}?token=${r.token}`, { replace: true });
+      nav(`/pedido/${r.number}?token=${r.token}`, { replace: true });
     } catch (ex) {
       setPlacing(false);
       if (ex instanceof ApiError) {
@@ -334,7 +335,7 @@ export default function Checkout() {
               {customer ? (
                 <p className="lj-ck-conta">Comprando como <strong>{customer.name}</strong>. O pedido fica salvo em Minha Conta. <button type="button" onClick={() => { void logout(); setF(EMPTY); }}>Não é você? Sair</button></p>
               ) : (
-                <p className="lj-ck-conta">Já tem conta? <Link to="/loja/conta?voltar=/loja/checkout">Entre</Link> para usar seus dados e endereços salvos, ou continue sem cadastro.</p>
+                <p className="lj-ck-conta">Já tem conta? <Link to="/conta?voltar=/checkout">Entre</Link> para usar seus dados e endereços salvos, ou continue sem cadastro.</p>
               )}
               <p className="lj-ck-dica">Seus dados são usados só para emitir o pedido e falar com você sobre a entrega.</p>
               <div className="lj-ck-campos">
@@ -481,7 +482,7 @@ export default function Checkout() {
               </div>
               {placeErr && <p className="lj-erro lj-ck-erro" role="alert">{placeErr}</p>}
               <Nav back={() => go(3)} next={confirm} label="Confirmar Compra" icon="check" busy={placing} />
-              <p className="lj-ck-dica lj-ck-dica--centro">Ao confirmar, você concorda com os <Link to="/loja/termos">Termos de uso</Link> e a <Link to="/loja/privacidade">Política de privacidade</Link>.</p>
+              <p className="lj-ck-dica lj-ck-dica--centro">Ao confirmar, você concorda com os <Link to="/termos">Termos de uso</Link> e a <Link to="/privacidade">Política de privacidade</Link>.</p>
             </StepCard>
           )}
 
