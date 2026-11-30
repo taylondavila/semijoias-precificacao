@@ -7,8 +7,11 @@ import Catalog from './pages/Catalog';
 import ProductPage from './pages/ProductPage';
 import Cart from './pages/Cart';
 import Favorites from './pages/Favorites';
-import { Account, CheckoutSoon, Contact, NotFound, Privacy, Returns, Terms, Tracking } from './pages/Info';
+import { Account, Contact, NotFound, Privacy, Returns, Terms } from './pages/Info';
+import Checkout from './pages/Checkout';
+import { OrderSuccess, Tracking } from './pages/Order';
 import './store.css';
+import './checkout.css';
 
 const FONTS = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Nunito+Sans:opsz,wght@6..12,400..900&display=swap';
 
@@ -24,13 +27,14 @@ export default function StoreApp() {
   return (
     <CartProvider>
       <Routes>
+        <Route path="/loja/checkout/:etapa?" element={<Checkout />} />
+        <Route path="/loja/pedido/:numero" element={<OrderSuccess />} />
         <Route path="/loja" element={<Shell />}>
           <Route index element={<Home />} />
           <Route path="produtos" element={<Catalog />} />
           <Route path="categoria/:slug" element={<Catalog />} />
           <Route path="produto/:slug" element={<ProductPage />} />
           <Route path="carrinho" element={<Cart />} />
-          <Route path="checkout" element={<CheckoutSoon />} />
           <Route path="favoritos" element={<Favorites />} />
           <Route path="conta" element={<Account />} />
           <Route path="rastreio" element={<Tracking />} />

@@ -3,10 +3,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Pencil, Trash2, ImagePlus, Check } from 'lucide-react';
 import { api } from '../lib/api';
 import { useCategories, useExpenses, useSettings, useSuppliers, useUnits } from '../lib/hooks';
-import { EXPENSE_TYPES, type Settings } from '../lib/types';
+import { EXPENSE_TYPES, type Coupon, type Settings } from '../lib/types';
+import { useQuery } from '@tanstack/react-query';
 import { formatBRL, formatPct, type MetodoLucro } from '../lib/pricing';
 import OnlineStoreSettings from '../components/OnlineStoreSettings';
 import { Badge, Card, Empty, ErrorBox, Field, Input, Modal, NumInput, PageHeader, Select, Spinner, Toggle, fieldError } from '../components/ui';
+
+/** Data (AAAA-MM-DD) no horário de Brasília. */
+const brtDay = (v?: string | null) => (v ? new Date(v).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }) : '');
 
 function StoreSettings() {
   const qc = useQueryClient();
@@ -101,6 +105,7 @@ export default function SettingsPage() {
   const units = useUnits();
   const sups = useSuppliers();
   const exps = useExpenses();
+  const coupons = useQuery({ queryKey: ['coupons'], queryFn: () => api.get<Coupon[]>('/coupons') });
   const catType: Record<string, string> = { produto: 'Produtos', material: 'Materiais', ambos: 'Ambos' };
 
   return (
@@ -109,6 +114,24 @@ export default function SettingsPage() {
       <div className="grid gap-4 xl:grid-cols-2">
         <OnlineStoreSettings />
         <StoreSettings />
+        <SimpleCrud title="Cupons de desconto da loja" endpoint="/coupons" queryKey="coupons" items={coupons.data} loading={coupons.isLoading}
+          empty="Nenhum cupom. Crie um código como BEMVINDA10 para usar na loja virtual."
+          initial={{ code: '', type: 'percentual', value: '', min_subtotal: '', starts_at: '', ends_at: '', max_uses: '', active: true }}
+          columns={(c) => (<div className="flex items-center justify-between gap-2">
+            <div><div className="font-semibold tracking-wide">{c.code}</div>
+              <div className="text-xs text-muted">{[c.min_subtotal ? `acima de ${formatBRL(c.min_subtotal)}` : null, c.ends_at ? `até ${new Date(c.ends_at).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}` : null, `${c.used_count}${c.max_uses ? `/${c.max_uses}` : ''} usos`].filter(Boolean).join(' · ')}</div></div>
+            <Badge tone={c.active ? 'gold' : 'neutral'}>{c.type === 'percentual' ? `${formatPct(c.value, 0)} off` : `${formatBRL(c.value)} off`}{c.active ? '' : ' · inativo'}</Badge>
+          </div>)}
+          renderForm={(v, set, err) => (<div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Código" error={fieldError(err, 'code')}><Input value={v.code} onChange={(e) => set('code', e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''))} required /></Field>
+            <Field label="Tipo"><Select value={v.type} onChange={(e) => set('type', e.target.value)}><option value="percentual">Percentual</option><option value="fixo">Valor fixo</option></Select></Field>
+            <Field label="Desconto" error={fieldError(err, 'value')}><NumInput value={v.value ?? ''} onChange={(x) => set('value', x)} prefix={v.type === 'fixo' ? 'R$' : undefined} suffix={v.type === 'fixo' ? undefined : '%'} /></Field>
+            <Field label="Compra mínima" error={fieldError(err, 'min_subtotal')}><NumInput prefix="R$" value={v.min_subtotal ?? ''} onChange={(x) => set('min_subtotal', x || null)} /></Field>
+            <Field label="Válido de" error={fieldError(err, 'starts_at')}><Input type="date" value={brtDay(v.starts_at)} onChange={(e) => set('starts_at', e.target.value ? new Date(`${e.target.value}T00:00:00-03:00`).toISOString() : null)} /></Field>
+            <Field label="até" error={fieldError(err, 'ends_at')}><Input type="date" value={brtDay(v.ends_at)} onChange={(e) => set('ends_at', e.target.value ? new Date(`${e.target.value}T23:59:59-03:00`).toISOString() : null)} /></Field>
+            <Field label="Limite de usos" hint="Em branco, sem limite" error={fieldError(err, 'max_uses')}><NumInput value={v.max_uses == null ? '' : String(v.max_uses)} onChange={(x) => set('max_uses', x ? Number(x) : null)} /></Field>
+            <div className="pt-6"><Toggle checked={!!v.active} onChange={(x) => set('active', x)} label="Cupom ativo" /></div>
+          </div>)} />
         <SimpleCrud title="Despesas adicionais" endpoint="/expenses" queryKey="expenses" items={exps.data} loading={exps.isLoading}
           empty="Cadastre taxas de cartão, marketplace, impostos, embalagem, mão de obra…"
           initial={{ name: '', type: 'taxa_cartao', mode: 'percentual_venda', value: '', is_default: true }}

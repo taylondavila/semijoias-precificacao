@@ -47,6 +47,13 @@ export const ICONS = {
   "weight": { vb: "0 0 24 24", sw: 1.6, body: "<path d=\"M7 9h10l3 11H4z\"/><circle cx=\"12\" cy=\"6\" r=\"2.5\"/>" },
   "star": { vb: "0 0 24 24", sw: 1.6, body: "<path d=\"M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z\"/>" },
   "instagram": { vb: "0 0 24 24", sw: 1.8, body: "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/><circle cx=\"17.5\" cy=\"6.5\" r=\".6\" fill=\"currentColor\"/>" },
+  "lock": { vb: "0 0 24 24", sw: 1.8, body: `<rect x="4.5" y="10.5" width="15" height="10.5" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/>` },
+  "pix": { vb: "0 0 24 24", sw: 1.8, body: `<path d="M12 2.8l3.2 3.2a3 3 0 0 0 2.1.9h1.2l2.7 2.7a3.4 3.4 0 0 1 0 4.8l-2.7 2.7h-1.2a3 3 0 0 0-2.1.9L12 21.2 8.8 18a3 3 0 0 0-2.1-.9H5.5L2.8 14.4a3.4 3.4 0 0 1 0-4.8l2.7-2.7h1.2A3 3 0 0 0 8.8 6z"/><path d="M8.5 9.5l2.3 2.3a1.7 1.7 0 0 0 2.4 0l2.3-2.3M8.5 14.5l2.3-2.3a1.7 1.7 0 0 1 2.4 0l2.3 2.3"/>` },
+  "barcode": { vb: "0 0 28 20", sw: 1.8, body: `<path d="M2 2v16M5 2v16M8 2v16M12 2v16M14.5 2v16M18 2v16M21 2v16M23.5 2v16M26 2v16"/>` },
+  "file": { vb: "0 0 24 24", sw: 1.7, body: `<path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5M8 12.5h8M8 16h8M8 9h3"/>` },
+  "box": { vb: "0 0 24 24", sw: 1.7, body: `<path d="M21 7.5l-9-5-9 5v9l9 5 9-5z"/><path d="M3 7.5l9 5 9-5M12 12.5v9M7.5 5l9 5"/>` },
+  "edit": { vb: "0 0 24 24", sw: 1.8, body: `<path d="M14 4h-8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M17.5 2.5a2.1 2.1 0 0 1 3 3L12 14l-4 1 1-4z"/>` },
+  "check-circle": { vb: "0 0 24 24", sw: 2.2, body: `<circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/>` },
 } as const;
 
 export type IconName = keyof typeof ICONS;

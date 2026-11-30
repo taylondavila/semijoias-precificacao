@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  Home, ShoppingBag, Puzzle, Calculator, Archive, ClipboardList, BarChart3, Settings, LogOut, Menu, X, Bell, Store, ChevronDown, Gem,
+  Home, ShoppingBag, Puzzle, Calculator, Archive, ClipboardList, BarChart3, Settings, LogOut, Menu, X, Bell, Store, ChevronDown, Gem, ShoppingCart,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { useSettings } from '../lib/hooks';
@@ -18,6 +18,7 @@ const NAV = [
   { to: '/calculadora', label: 'Calculadora', icon: Calculator },
   { to: '/estoque', label: 'Estoque', icon: Archive },
   { to: '/precos', label: 'Tabela de Preços', icon: ClipboardList },
+  { to: '/pedidos', label: 'Pedidos da Loja', short: 'Pedidos', icon: ShoppingCart },
   { to: '/relatorios', label: 'Relatórios', icon: BarChart3 },
   { to: '/configuracoes', label: 'Configurações', icon: Settings },
 ];

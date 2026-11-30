@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Category;
+use App\Models\Coupon;
 use App\Models\Expense;
 use App\Models\Product;
 use App\Models\Setting;
@@ -29,7 +30,9 @@ class StoreDemoSeeder extends Seeder
             'whatsapp' => '31999998888',
             'contact_email' => 'contato@luxosemijoias.com.br',
             'instagram' => 'luxosemijoias',
+            'order_prefix' => 'LUXO',
         ]]);
+        Coupon::firstOrCreate(['code' => '15OFF'], ['type' => 'percentual', 'value' => 15, 'active' => true]);
 
         $items = [
             // nome, sku, categoria, preço cheio, promo, estoque, foto, destaque, vendidos, detalhes
