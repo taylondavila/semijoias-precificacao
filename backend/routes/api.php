@@ -91,6 +91,21 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/price-table/export', [Api\PriceTableController::class, 'export']);
     Route::post('/price-table/bulk-update', [Api\PriceTableController::class, 'bulkUpdate']);
 
+    Route::prefix('finance')->controller(Api\FinanceController::class)->group(function () {
+        Route::get('/summary', 'summary');
+        Route::get('/categories', 'categories');
+        Route::post('/categories', 'storeCategory');
+        Route::put('/categories/{id}', 'updateCategory')->whereNumber('id');
+        Route::delete('/categories/{id}', 'destroyCategory')->whereNumber('id');
+        Route::get('/entries', 'index');
+        Route::post('/entries', 'store');
+        Route::get('/entries/{id}', 'show')->whereNumber('id');
+        Route::put('/entries/{id}', 'update')->whereNumber('id');
+        Route::delete('/entries/{id}', 'destroy')->whereNumber('id');
+        Route::post('/entries/{id}/pay', 'pay')->whereNumber('id');
+        Route::post('/entries/{id}/unpay', 'unpay')->whereNumber('id');
+    });
+
     Route::get('/dashboard', Api\DashboardController::class);
     Route::get('/reports/{type}', [Api\ReportController::class, 'show']);
 

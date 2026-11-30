@@ -3,12 +3,17 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\FinanceCategory;
+use App\Models\FinanceEntry;
 use App\Models\Material;
 use App\Models\Product;
 use App\Models\Production;
 use App\Models\StockMovement;
 use App\Services\StockService;
+use App\Support\Pricing;
+use Brick\Math\RoundingMode;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class StockController extends Controller
@@ -48,10 +53,27 @@ class StockController extends Controller
             'quantity' => ['required', 'numeric', 'min:0'],
             'unit_cost' => ['nullable', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'add_expense' => ['boolean'],
         ]);
         $item = (self::TYPES[$data['item_type']])::findOrFail($data['item_id']);
 
-        return response()->json($this->stock->move($item, $data['type'], $data['quantity'], $data['unit_cost'] ?? null, $data['notes'] ?? null)->load('item:id,name,sku'), 201);
+        return DB::transaction(function () use ($data, $item) {
+            $mv = $this->stock->move($item, $data['type'], $data['quantity'], $data['unit_cost'] ?? null, $data['notes'] ?? null);
+            // Compra de material pode virar despesa paga no Financeiro.
+            if (($data['add_expense'] ?? false) && $data['type'] === 'entrada' && $item instanceof Material) {
+                $amount = Pricing::d($data['quantity'])->multipliedBy(Pricing::d($data['unit_cost'] ?? $item->unit_cost))->toScale(2, RoundingMode::HalfUp);
+                if ($amount->isPositive()) {
+                    FinanceEntry::create([
+                        'kind' => 'despesa', 'description' => "Compra de {$item->name}",
+                        'category_id' => FinanceCategory::system(auth()->id(), 'despesa', 'Compra de materiais')->id,
+                        'amount' => (string) $amount, 'due_date' => today()->toDateString(), 'paid_at' => today()->toDateString(),
+                        'contact' => $item->supplier?->name, 'notes' => $data['notes'] ?? null, 'source' => 'estoque',
+                    ]);
+                }
+            }
+
+            return response()->json($mv->load('item:id,name,sku'), 201);
+        });
     }
 
     public function produce(Request $request)
