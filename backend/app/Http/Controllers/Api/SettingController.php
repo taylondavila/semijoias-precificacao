@@ -41,10 +41,74 @@ class SettingController extends Controller
         return ['store_enabled' => $s->store_enabled, 'config' => $ctx->config($s), 'payments' => $this->paymentsInfo(), 'emails' => $this->emailsInfo(), ...$this->storeAddress($s)];
     }
 
-    /** Endereço da loja desta conta (/loja/{slug}). */
+    /** Endereço da loja desta conta (/loja/{slug} ou o domínio próprio). */
     private function storeAddress(Setting $s): array
     {
-        return ['store_slug' => $s->ensureSlug(), 'store_url' => StoreContext::storeUrl($s)];
+        $main = StoreContext::mainHost();
+        $ip = $main !== '' ? @gethostbyname($main) : null;
+
+        return [
+            'store_slug' => $s->ensureSlug(),
+            'store_url' => StoreContext::storeUrl($s),
+            'domain' => [
+                'host' => $s->custom_domain,
+                'verified' => $s->hasLiveDomain(),
+                'verified_at' => $s->custom_domain_verified_at?->toIso8601String(),
+                // Para onde o DNS deve apontar
+                'cname_target' => $main ?: null,
+                'ip' => $ip && $ip !== $main && filter_var($ip, FILTER_VALIDATE_IP) ? $ip : null,
+            ],
+        ];
+    }
+
+    /** Salva (ou remove) o domínio próprio da loja. Ele só vale depois de verificado. */
+    public function updateDomain(Request $request, StoreContext $ctx)
+    {
+        $request->validate(['domain' => ['nullable', 'string', 'max:255']]);
+        $s = Setting::current();
+        $raw = trim((string) $request->input('domain'));
+        if ($raw === '') {
+            $s->update(['custom_domain' => null, 'custom_domain_token' => null, 'custom_domain_verified_at' => null]);
+
+            return $this->store($ctx);
+        }
+        $host = StoreContext::normalizeHost($raw);
+        $main = StoreContext::mainHost();
+        $fail = fn (string $m) => throw \Illuminate\Validation\ValidationException::withMessages(['domain' => $m]);
+        if ($host === null) {
+            $fail('Digite só o domínio, por exemplo: www.sualoja.com.br');
+        }
+        if ($host === $main || str_ends_with($host, '.easypanel.host') || ($main !== '' && str_ends_with($host, '.'.$main))) {
+            $fail('Use um domínio seu, registrado por você (ex.: no Registro.br).');
+        }
+        $alt = str_starts_with($host, 'www.') ? substr($host, 4) : 'www.'.$host;
+        if (Setting::withoutGlobalScopes()->whereIn('custom_domain', [$host, $alt])->whereKeyNot($s->id)->exists()) {
+            $fail('Este domínio já está ligado a outra loja.');
+        }
+        if ($host !== $s->custom_domain) {
+            $s->update(['custom_domain' => $host, 'custom_domain_token' => \Illuminate\Support\Str::random(40), 'custom_domain_verified_at' => null]);
+        }
+
+        return $this->store($ctx);
+    }
+
+    /** Confere se o domínio já chega até a loja e, se sim, passa a usá-lo como endereço oficial. */
+    public function verifyDomain(StoreContext $ctx, \App\Services\Store\DomainVerifier $verifier)
+    {
+        $s = Setting::current();
+        abort_unless(filled($s->custom_domain), 422, 'Cadastre o domínio primeiro.');
+        abort_unless($s->store_enabled, 422, 'Ligue a loja virtual (Loja virtual ativa) antes de verificar o domínio.');
+        $error = $verifier->check($s);
+        if ($error) {
+            if ($s->custom_domain_verified_at) {
+                // Continua valendo: uma falha momentânea não derruba o endereço da loja.
+                return [...$this->store($ctx), 'warning' => $error];
+            }
+            abort(422, $error);
+        }
+        $s->update(['custom_domain_verified_at' => now()]);
+
+        return $this->store($ctx);
     }
 
     /** Só diz se as chaves existem; nunca devolve as chaves. */

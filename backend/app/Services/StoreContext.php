@@ -71,6 +71,48 @@ class StoreContext
             ->where('store_slug', mb_strtolower($slug))->where('store_enabled', true)->first();
     }
 
+    /** Loja escolhida diretamente (ex.: pelo domínio próprio). */
+    public function use(Setting $s): void
+    {
+        $this->loaded = true;
+        $this->settings = $s;
+    }
+
+    /**
+     * Loja que tem este domínio próprio (com ou sem "www."). Vale antes da verificação,
+     * porque é assim que a verificação confirma que o domínio chega aqui.
+     */
+    public static function forHost(?string $host): ?Setting
+    {
+        $h = self::normalizeHost((string) $host);
+        if ($h === null) {
+            return null;
+        }
+        $alt = str_starts_with($h, 'www.') ? substr($h, 4) : 'www.'.$h;
+
+        return Setting::withoutGlobalScopes()->whereIn('custom_domain', [$h, $alt])->where('store_enabled', true)->first();
+    }
+
+    /** "https://WWW.Loja.com.br/x" → "www.loja.com.br"; null se não for um nome de domínio válido. */
+    public static function normalizeHost(string $value): ?string
+    {
+        $h = mb_strtolower(trim($value));
+        $h = preg_replace('#^[a-z][a-z0-9+.-]*://#', '', $h);
+        $h = preg_replace('#[/?\#].*$#', '', $h);
+        $h = rtrim(preg_replace('#:\d+$#', '', $h), '.');
+        if (strlen($h) > 190 || ! preg_match('/^(?=.{4,190}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/', $h)) {
+            return null;
+        }
+
+        return $h;
+    }
+
+    /** Domínio principal do sistema (o do Easypanel), para onde o DNS dos domínios próprios aponta. */
+    public static function mainHost(): string
+    {
+        return (string) parse_url((string) config('store.public_url'), PHP_URL_HOST);
+    }
+
     public function settings(): ?Setting
     {
         if (! $this->loaded) {
@@ -99,18 +141,26 @@ class StoreContext
             ->orderBy('id')->first();
     }
 
-    /** Endereço público da loja de uma conta. */
-    public static function storeUrl(Setting|int $owner, string $path = ''): string
+    /** Endereço público da loja de uma conta: o domínio próprio (se verificado) ou /loja/{slug}. */
+    public static function storeUrl(Setting|int $owner, string $path = '', ?string $base = null): string
     {
-        return \App\Services\Store\StoreMail::publicUrl(self::storePath($owner, $path));
+        $s = self::owner($owner);
+        if ($s->hasLiveDomain()) {
+            return 'https://'.$s->custom_domain.$path;
+        }
+
+        return ($base !== null ? rtrim($base, '/') : rtrim((string) config('store.public_url'), '/')).self::storePath($s, $path);
     }
 
-    /** Caminho da loja de uma conta: /loja/{slug}{path}. */
+    /** Caminho da loja de uma conta no domínio principal: /loja/{slug}{path}. */
     public static function storePath(Setting|int $owner, string $path = ''): string
     {
-        $s = $owner instanceof Setting ? $owner : Setting::withoutGlobalScopes()->firstOrCreate(['user_id' => $owner]);
+        return '/loja/'.self::owner($owner)->ensureSlug().$path;
+    }
 
-        return '/loja/'.$s->ensureSlug().$path;
+    private static function owner(Setting|int $owner): Setting
+    {
+        return $owner instanceof Setting ? $owner : Setting::withoutGlobalScopes()->firstOrCreate(['user_id' => $owner]);
     }
 
     public function ownerId(): int

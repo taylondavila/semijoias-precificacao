@@ -7,7 +7,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Escolhe a loja da requisição pelo cabeçalho X-Loja (ou ?loja=). Sem ele, usa a loja padrão. */
+/** Escolhe a loja da requisição pelo cabeçalho X-Loja (ou ?loja=), depois pelo domínio próprio. Sem nada, usa a loja padrão. */
 class ResolveStore
 {
     public function __construct(private StoreContext $store) {}
@@ -19,6 +19,9 @@ class ResolveStore
             abort_unless(preg_match('/^[a-z0-9-]{1,60}$/i', $slug), 404, 'Loja não encontrada.');
             $this->store->useSlug($slug);
             abort_unless($this->store->settings(), 404, 'Loja não encontrada.');
+        } elseif ($own = StoreContext::forHost($request->getHost())) {
+            // Loja aberta pelo domínio próprio (www.lojadela.com.br)
+            $this->store->use($own);
         } else {
             $this->store->useSlug(null);
         }

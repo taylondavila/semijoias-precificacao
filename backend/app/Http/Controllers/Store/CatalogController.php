@@ -25,6 +25,15 @@ class CatalogController extends Controller
 
     public function __construct(private StoreContext $store, private Reservations $reservations, private Checkout $checkout) {}
 
+    /** Usado na verificação do domínio próprio: só responde quando o domínio chega a uma loja. */
+    public function domainCheck(\Illuminate\Http\Request $request)
+    {
+        $s = StoreContext::forHost($request->getHost());
+        abort_unless($s && $s->custom_domain_token, 404);
+
+        return response()->json(['token' => $s->custom_domain_token])->header('Cache-Control', 'no-store');
+    }
+
     /** Configuração pública: nome, faixa promocional, banner, WhatsApp e categorias. */
     public function config()
     {

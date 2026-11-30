@@ -4,7 +4,8 @@ import { tabWithError } from './settingsTabs';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ExternalLink, Plus, Trash2 } from 'lucide-react';
 import { api } from '../lib/api';
-import type { StoreSettingsAdmin } from '../lib/types';
+import { storeLink, type StoreSettingsAdmin } from '../lib/types';
+import { StoreDomainCard } from './StoreDomainCard';
 import { Card, ErrorBox, Field, Input, NumInput, Spinner, Toggle, fieldError } from './ui';
 import { DraftNotice } from './DraftNotice';
 import { loadDraft, useAutosave } from '../lib/draft';
@@ -60,7 +61,7 @@ export default function OnlineStoreSettings({ tab, onTab }: { tab: SettingsTab; 
 
       {/* ───── Aba Loja virtual ───── */}
       <Card title="Loja no ar" description="Liga ou desliga a sua vitrine pública. Cada conta tem a própria loja, com endereço próprio." className={show('loja')}
-        actions={data?.store_url && <a href={new URL(data.store_url).pathname} target="_blank" rel="noreferrer" className="btn-ghost shrink-0 text-sm"><ExternalLink size={15} /> Abrir loja</a>}>
+        actions={data?.store_url && <a href={storeLink(data)} target="_blank" rel="noreferrer" className="btn-ghost shrink-0 text-sm"><ExternalLink size={15} /> Abrir loja</a>}>
         <Toggle checked={f.store_enabled} onChange={(v) => setF({ ...f, store_enabled: v })} label={<span className="font-medium">Loja virtual ativa</span>} />
         <p className="mt-1 pl-6 text-xs text-muted">Só aparecem os produtos marcados como “Publicar na loja” e com preço calculado. Custo e margem nunca são exibidos.</p>
         <Field label="Endereço da sua loja" className="mt-4" hint="Só letras minúsculas, números e hífen. Ao trocar, o endereço antigo deixa de funcionar." error={fieldError(err, 'store_slug')}>
@@ -70,6 +71,7 @@ export default function OnlineStoreSettings({ tab, onTab }: { tab: SettingsTab; 
           </div>
         </Field>
       </Card>
+      {data && <StoreDomainCard data={data} className={show('loja')} />}
 
       {/* ───── Aba Integrações ───── */}
       {data?.payments && (

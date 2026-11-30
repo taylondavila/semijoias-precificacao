@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Store, ImagePlus, Trash2, ArrowLeft, ArrowRight, ExternalLink, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { api } from '../lib/api';
-import type { Product, ProductImage, StoreSettingsAdmin } from '../lib/types';
+import { storeLink, type Product, type ProductImage, type StoreSettingsAdmin } from '../lib/types';
 import { formatBRL } from '../lib/pricing';
 import { ErrorBox, Input, NumInput, Toggle, fieldError } from './ui';
 import { FormField, PanelTitle } from './kit';
@@ -100,13 +100,12 @@ export function StoreProductPanel({ value: s, onChange, error, product, salePric
   const pct = promoNum > 0 && saleNum > 0 && promoNum < saleNum ? Math.round((1 - promoNum / saleNum) * 100) : null;
   const shown = open || s.store_active;
   const { data: store } = useQuery({ queryKey: ['store-settings'], queryFn: () => api.get<StoreSettingsAdmin>('/settings/store') });
-  const base = `/loja/${store?.store_slug ?? '…'}`;
 
   return (
     <section className="card p-4 sm:p-5">
       <PanelTitle icon={<Store size={24} strokeWidth={1.6} />} subtitle="Como este produto aparece para as clientes. Custo e margem nunca são exibidos na loja."
         right={product?.store_active && product.slug ? (
-          <a href={`${base}/produto/${product.slug}`} target="_blank" rel="noreferrer" className="btn-ghost text-sm"><ExternalLink size={15} /> Ver na loja</a>
+          <a href={storeLink(store, `/produto/${product.slug}`)} target="_blank" rel="noreferrer" className="btn-ghost text-sm"><ExternalLink size={15} /> Ver na loja</a>
         ) : undefined}>
         Loja virtual
       </PanelTitle>
@@ -160,7 +159,7 @@ export function StoreProductPanel({ value: s, onChange, error, product, salePric
             <Input value={s.warranty} onChange={(e) => set('warranty', e.target.value)} placeholder="1 ano contra defeitos no banho" />
           </FormField>
           <FormField label="Endereço na loja" optional hint="Gerado a partir do nome se ficar em branco" error={fieldError(error, 'slug')} className="sm:col-span-2">
-            <div className="flex items-center gap-1 text-sm"><span className="shrink-0 text-muted">{base}/produto/</span>
+            <div className="flex items-center gap-1 text-sm"><span className="shrink-0 text-muted">{store?.domain?.verified ? store.domain.host : `/loja/${store?.store_slug ?? "…"}`}/produto/</span>
               <Input value={s.slug} onChange={(e) => set('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))} placeholder="colar-coracao-dourado" />
             </div>
           </FormField>
