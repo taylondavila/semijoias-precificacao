@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Store;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\StoreBanner;
 use App\Services\Store\Checkout;
 use App\Services\Store\Reservations;
 use App\Services\StoreContext;
@@ -51,6 +52,8 @@ class CatalogController extends Controller
             'online_payment' => app(\App\Services\Payments\OrderPayments::class)->enabled(),
             'emails' => \App\Services\Store\StoreMail::configured() && (bool) ($cfg['emails_enabled'] ?? true),
             'categories' => $this->categories($ownerId),
+            'seo' => ['title' => $cfg['seo_title'] ?: null, 'description' => $cfg['seo_description'] ?: null],
+            'analytics' => ['ga4' => $cfg['ga4_id'] ?: null, 'meta_pixel' => $cfg['meta_pixel_id'] ?: null],
         ];
     }
 
@@ -74,6 +77,7 @@ class CatalogController extends Controller
         if (! $out['featured']) {
             $out['featured'] = array_slice($out['new_arrivals'], 0, 6);
         }
+        $out['banners'] = $this->banners();
 
         return $out;
     }
@@ -216,6 +220,17 @@ class CatalogController extends Controller
         $opts = $this->checkout->shippingOptions(Pricing::d($data['subtotal'] ?? 0));
 
         return ['cep' => preg_replace('/\D/', '', $data['cep']), ...$opts];
+    }
+
+    /** Banners no ar, na ordem definida no painel. */
+    public function banners(): array
+    {
+        return StoreBanner::withoutGlobalScopes()->where('user_id', $this->store->ownerId())->live()
+            ->orderBy('position')->orderBy('id')->limit(10)->get()
+            ->map(fn (StoreBanner $b) => [
+                'id' => $b->id, 'title' => $b->title, 'highlight' => $b->highlight, 'subtitle' => $b->subtitle,
+                'button_label' => $b->button_label, 'link' => $b->link, 'image' => $b->image_url, 'mobile_image' => $b->mobile_image_url,
+            ])->all();
     }
 
     /** Produtos publicados da dona da loja, com preço válido. */

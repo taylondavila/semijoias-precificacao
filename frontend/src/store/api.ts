@@ -24,6 +24,8 @@ export interface StoreConfig {
   online_payment: boolean;
   emails: boolean;
   categories: StoreCategory[];
+  seo?: { title: string | null; description: string | null };
+  analytics?: { ga4: string | null; meta_pixel: string | null };
 }
 
 export type PaymentMethod = 'pix' | 'cartao' | 'boleto';
@@ -75,6 +77,12 @@ export interface HomeSections {
   best_sellers: StoreProduct[];
   new_arrivals: StoreProduct[];
   promotions: StoreProduct[];
+  banners?: StoreBanner[];
+}
+
+export interface StoreBanner {
+  id: number; title: string | null; highlight: string | null; subtitle: string | null;
+  button_label: string | null; link: string | null; image: string; mobile_image: string | null;
 }
 
 export interface ShippingQuote {

@@ -49,6 +49,11 @@ class StoreContext
         'payment_instructions' => 'Em instantes enviaremos o link de pagamento pelo WhatsApp e por e-mail.',
         'emails_enabled' => true,
         'order_notify_email' => null,
+        'seo_title' => null,
+        'seo_description' => null,
+        'google_site_verification' => null,
+        'ga4_id' => null,
+        'meta_pixel_id' => null,
     ];
 
     private bool $loaded = false;

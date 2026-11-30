@@ -575,3 +575,51 @@
   .lj-rodape__grade { grid-template-columns: 1fr; gap: 24px; }
   .lj-whats { right: 14px; bottom: 14px; width: 54px; height: 54px; }
 }
+
+/* ---------- Carrossel de banners (página inicial) ---------- */
+.lj-banners { position: relative; display: grid; background: #4c0a1c; color: var(--creme-txt); overflow: hidden; }
+.lj-banners::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--linha-ouro); opacity: .6; z-index: 3; }
+.lj-banner { grid-area: 1 / 1; position: relative; opacity: 0; visibility: hidden; transition: opacity .6s ease, visibility 0s linear .6s; }
+.lj-banner.is-ativo { opacity: 1; visibility: visible; transition: opacity .6s ease; z-index: 1; }
+.lj-banner__img { display: block; height: 100%; }
+.lj-banner__img img { display: block; width: 100%; height: auto; max-height: 520px; object-fit: cover; }
+.lj-banner--texto .lj-banner__img img { height: 100%; min-height: 300px; }
+.lj-banner--texto::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(90deg, rgba(60, 8, 24, .82) 0%, rgba(60, 8, 24, .5) 42%, rgba(60, 8, 24, 0) 70%); }
+.lj-banner__texto { z-index: 2; top: 50%; transform: translateY(-50%); }
+.lj-banners__seta { position: absolute; top: 50%; z-index: 4; width: 42px; height: 42px; margin-top: -21px; border-radius: 50%;
+  display: grid; place-items: center; color: #fff; background: rgba(40, 6, 16, .35); border: 1px solid rgba(255, 255, 255, .35);
+  backdrop-filter: blur(4px); opacity: 0; transition: opacity .2s, background .2s; cursor: pointer; }
+.lj-banners:hover .lj-banners__seta, .lj-banners__seta:focus-visible { opacity: 1; }
+.lj-banners__seta:hover { background: rgba(40, 6, 16, .6); }
+.lj-banners__seta .lj-icon { width: 20px; height: 20px; }
+.lj-banners__seta--ant { left: 16px; }
+.lj-banners__seta--prox { right: 16px; }
+.lj-banners__pontos { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 4; display: flex; justify-content: center; gap: 8px; }
+.lj-banners__pontos button { width: 9px; height: 9px; padding: 0; border-radius: 5px; border: 0; background: rgba(255, 255, 255, .55);
+  box-shadow: 0 0 0 1px rgba(60, 8, 24, .25); cursor: pointer; transition: width .25s, background .25s; }
+.lj-banners__pontos button.is-ativo { width: 26px; background: var(--ouro-400); }
+@media (max-width: 640px) {
+  .lj-banners__seta { display: none; }
+  .lj-banner--texto .lj-banner__img img { min-height: 400px; object-position: 57% center; }
+  .lj-banner--texto::before { background: linear-gradient(90deg, rgba(60, 8, 24, .85), rgba(60, 8, 24, .35)); }
+  .lj-banner__texto { top: 28px; transform: none; }
+  .lj-banners__pontos { bottom: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .lj-banner, .lj-banner.is-ativo { transition: none; } }
+
+/* ---------- Aviso de cookies (LGPD) ---------- */
+.lj-cookies { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 60; margin: 0 auto; max-width: 760px;
+  display: flex; align-items: center; gap: 16px 24px; padding: 16px 20px; border-radius: 14px;
+  background: #fffaf6; color: var(--vinho-900, #3e0a19); border: 1px solid rgba(201, 138, 59, .45); box-shadow: 0 12px 32px rgba(60, 8, 24, .18); }
+.lj-cookies p { margin: 0; font-size: 14px; line-height: 20px; flex: 1; }
+.lj-cookies a { color: inherit; font-weight: 700; text-decoration: underline; }
+.lj-cookies__botoes { display: flex; gap: 10px; flex-shrink: 0; }
+.lj-cookies__recusar { height: 40px; padding: 0 18px; border-radius: 20px; background: transparent; border: 1px solid rgba(62, 10, 25, .35);
+  color: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+.lj-cookies__recusar:hover { background: rgba(62, 10, 25, .06); }
+.lj-cookies__aceitar { height: 40px; padding: 0 22px; border-radius: 20px; font-size: 14px; font-weight: 800; }
+@media (max-width: 640px) {
+  .lj-cookies { flex-direction: column; align-items: stretch; left: 10px; right: 10px; bottom: 10px; padding: 14px 16px; }
+  .lj-cookies__botoes > * { flex: 1; }
+}

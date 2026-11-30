@@ -5,6 +5,7 @@ import { CardSkeleton, ProductCard, SectionTitle } from '../ProductCard';
 import { brl } from '../format';
 import { useSeo } from '../seo';
 import heroBg from '../assets/hero-bg.jpg';
+import { BannerCarousel } from '../BannerCarousel';
 
 function Section({ title, items, link, loading }: { title: string; items?: StoreProduct[]; link: string; loading: boolean }) {
   if (!loading && !items?.length) return null;
@@ -21,13 +22,20 @@ function Section({ title, items, link, loading }: { title: string; items?: Store
 export default function Home() {
   const cfg = useOutletContext<StoreConfig | undefined>();
   const { data, isLoading } = useStoreHome();
-  useSeo(cfg ? `${cfg.store_name} | Semi joias` : undefined, cfg?.hero.subtitle);
+  useSeo(cfg ? cfg.seo?.title || `${cfg.store_name} | Semi joias` : undefined, cfg?.seo?.description || cfg?.hero.subtitle);
   const hero = cfg?.hero;
   const isExternal = hero?.button_link.startsWith('http');
   const freeMin = cfg?.free_shipping_min && Number(cfg.free_shipping_min) > 0 ? brl(cfg.free_shipping_min) : null;
 
+  const banners = data?.banners ?? [];
+
   return (
     <>
+      {banners.length > 0 ? (
+        <BannerCarousel banners={banners} />
+      ) : isLoading ? (
+        <div className="lj-hero" aria-hidden="true" />
+      ) : (
       <section className="lj-hero" style={{ backgroundImage: `url(${heroBg})` }} aria-label="Destaque">
         <div className="lj-hero__texto">
           <h1 className="lj-hero__titulo">
@@ -51,6 +59,7 @@ export default function Home() {
           <li><Icon name="sparkle" /><span>Hipoalergênicas<br /><small>(Não causam alergia)</small></span></li>
         </ul>
       </section>
+      )}
 
       <div className="lj-vitrine">
         <ul className="lj-beneficios">

@@ -54,6 +54,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/orders/{order}', [Api\OrderController::class, 'show']);
     Route::put('/orders/{order}/status', [Api\OrderController::class, 'status']);
     Route::post('/orders/{order}/sync-payment', [Api\OrderController::class, 'syncPayment']);
+    Route::get('/banners', [Api\BannerController::class, 'index']);
+    Route::post('/banners', [Api\BannerController::class, 'store']);
+    Route::put('/banners/reorder', [Api\BannerController::class, 'reorder']);
+    Route::put('/banners/{id}', [Api\BannerController::class, 'update'])->whereNumber('id');
+    Route::post('/banners/{id}/image', [Api\BannerController::class, 'image'])->whereNumber('id');
+    Route::delete('/banners/{id}', [Api\BannerController::class, 'destroy'])->whereNumber('id');
     Route::get('/customers', [Api\CustomerController::class, 'index']);
     Route::get('/customers/{id}', [Api\CustomerController::class, 'show'])->whereNumber('id');
     Route::apiResource('expenses', Api\ExpenseController::class)->parameters(['expenses' => 'id']);

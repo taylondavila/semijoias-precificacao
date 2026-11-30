@@ -9,6 +9,7 @@ import { EXPENSE_TYPES, type Coupon, type Settings } from '../lib/types';
 import { useQuery } from '@tanstack/react-query';
 import { formatBRL, formatPct, type MetodoLucro } from '../lib/pricing';
 import OnlineStoreSettings from '../components/OnlineStoreSettings';
+import StoreBanners from '../components/StoreBanners';
 import { DraftNotice } from '../components/DraftNotice';
 import { loadDraft, useAutosave } from '../lib/draft';
 import { Badge, Card, Empty, ErrorBox, Field, Input, Modal, NumInput, PageHeader, Select, Spinner, Toggle, fieldError } from '../components/ui';
@@ -176,6 +177,7 @@ export default function SettingsPage() {
           {/* Os formulários ficam sempre montados (só a aba ativa aparece) para não perder o que foi digitado. */}
           <StoreSettings tab={tab} onTab={setTab} />
           <OnlineStoreSettings tab={tab} onTab={setTab} />
+          <StoreBanners className={show('marketing')} />
         <SimpleCrud title="Cupons de desconto" description="Códigos que a cliente digita no carrinho." className={show('vendas')} endpoint="/coupons" queryKey="coupons" items={coupons.data} loading={coupons.isLoading}
           empty="Nenhum cupom. Crie um código como BEMVINDA10 para usar na loja virtual."
           initial={{ code: '', type: 'percentual', value: '', min_subtotal: '', starts_at: '', ends_at: '', max_uses: '', active: true }}

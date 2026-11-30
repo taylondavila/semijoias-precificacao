@@ -1,3 +1,4 @@
+import { CookieChoice } from '../analytics';
 import type { ReactNode } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { Icon } from '../Icon';
@@ -76,6 +77,9 @@ export function Privacy() {
       <p>Processar e entregar seus pedidos, emitir documentos fiscais, prestar atendimento e, se você autorizar, enviar novidades e promoções.</p>
       <h2>Compartilhamento</h2>
       <p>Compartilhamos apenas o necessário com intermediadores de pagamento, transportadoras e ferramentas de análise de navegação. Nunca vendemos seus dados.</p>
+      <h2>Cookies e métricas</h2>
+      <p>Usamos o armazenamento do navegador para guardar seu carrinho, favoritos e login. Se você aceitar no aviso de cookies, também usamos ferramentas de métricas (Google Analytics e Meta Pixel, quando ativadas pela loja) para entender quais páginas e produtos são vistos e medir campanhas. Elas não recebem seu nome, e-mail, CPF ou endereço.</p>
+      <CookieChoice />
       <h2>Seus direitos</h2>
       <p>Você pode pedir acesso, correção, portabilidade ou exclusão dos seus dados a qualquer momento pela página de contato.</p>
       <p className="lj-nota">Texto modelo: revise com seu contador ou advogado antes de publicar a loja.</p>

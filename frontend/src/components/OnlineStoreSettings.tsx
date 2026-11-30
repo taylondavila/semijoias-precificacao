@@ -118,7 +118,7 @@ export default function OnlineStoreSettings({ tab, onTab }: { tab: SettingsTab; 
           </div>
       </Card>
 
-      <Card title="Banner principal" description="O destaque grande da página inicial da loja." className={show('marketing')}>
+      <Card title="Banner padrão" description="Aparece no topo da loja quando não há nenhum banner com imagem no ar (veja Banners da página inicial, abaixo)." className={show('marketing')}>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Título" error={fieldError(err, 'config.hero.title')}><Input value={c.hero.title ?? ''} maxLength={80} onChange={(e) => setHero('title', e.target.value)} /></Field>
             <Field label="Destaque do título (em dourado)" error={fieldError(err, 'config.hero.highlight')}><Input value={c.hero.highlight ?? ''} maxLength={40} onChange={(e) => setHero('highlight', e.target.value)} /></Field>
@@ -204,7 +204,31 @@ export default function OnlineStoreSettings({ tab, onTab }: { tab: SettingsTab; 
           </div>
       </Card>
 
-      {/* ───── Aba Marketing e SEO: banners, SEO, métricas (parte 6) ───── */}
+      <Card title="Google e redes sociais" description="Como a loja aparece no Google e na prévia do link no WhatsApp e no Instagram. Em branco, usa o nome da loja e o texto do banner." className={show('marketing')}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Título da loja no Google" hint={`${(c.seo_title ?? '').length}/70 · Ex.: Nome da loja | Semi joias banhadas a ouro`} error={fieldError(err, 'config.seo_title')}>
+              <Input value={c.seo_title ?? ''} maxLength={70} onChange={(e) => setC({ seo_title: e.target.value || null })} />
+            </Field>
+            <Field label="Código de verificação do Google Search Console" hint='Só o código que vem em content="…"' error={fieldError(err, 'config.google_site_verification')}>
+              <Input value={c.google_site_verification ?? ''} maxLength={100} onChange={(e) => setC({ google_site_verification: e.target.value.trim() || null })} />
+            </Field>
+            <Field label="Descrição da loja" className="sm:col-span-2" hint={`${(c.seo_description ?? '').length}/300 · Ideal entre 120 e 160 caracteres`} error={fieldError(err, 'config.seo_description')}>
+              <Input value={c.seo_description ?? ''} maxLength={300} onChange={(e) => setC({ seo_description: e.target.value || null })} />
+            </Field>
+          </div>
+          <p className="mt-2 break-all text-xs text-muted">Mapa do site para enviar ao Search Console: <code>{window.location.origin}/sitemap.xml</code></p>
+      </Card>
+
+      <Card title="Métricas de visitas e vendas" description="Só carregam depois que a visitante aceita os cookies no aviso da loja (LGPD). Registram visitas, produtos vistos, carrinho, início do checkout e compras." className={show('marketing')}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Google Analytics 4 (ID de métricas)" hint="Formato G-XXXXXXXXXX" error={fieldError(err, 'config.ga4_id')}>
+              <Input value={c.ga4_id ?? ''} placeholder="G-XXXXXXXXXX" onChange={(e) => setC({ ga4_id: e.target.value.trim().toUpperCase() || null })} />
+            </Field>
+            <Field label="Meta Pixel (Facebook e Instagram)" hint="Só os números do ID do Pixel" error={fieldError(err, 'config.meta_pixel_id')}>
+              <Input value={c.meta_pixel_id ?? ''} inputMode="numeric" placeholder="1234567890123456" onChange={(e) => setC({ meta_pixel_id: e.target.value.trim() || null })} />
+            </Field>
+          </div>
+      </Card>
 
       <div className="card z-10 flex lg:sticky lg:bottom-3 flex-wrap items-center justify-between gap-3 p-3 sm:px-5">
         <p className="text-xs text-muted">Salva tudo da loja virtual: abas Loja virtual, Vendas e entrega, Marketing e Integrações.</p>
