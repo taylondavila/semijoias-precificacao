@@ -1,4 +1,5 @@
 import { trackAddToCart } from './analytics';
+import { skey } from './base';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import Decimal from 'decimal.js';
 import { useQuery } from '@tanstack/react-query';
@@ -48,9 +49,9 @@ interface CartCtx {
   dismissAdded: () => void;
 }
 
-const CART_KEY = 'lj_cart_v1';
-const FAV_KEY = 'lj_favs_v1';
-const PREFS_KEY = 'lj_prefs_v1';
+const CART_KEY = skey('lj_cart_v1');
+const FAV_KEY = skey('lj_favs_v1');
+const PREFS_KEY = skey('lj_prefs_v1');
 
 function load<T>(key: string, fallback: T): T {
   try {

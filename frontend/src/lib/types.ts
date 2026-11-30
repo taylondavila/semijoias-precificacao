@@ -62,7 +62,7 @@ export interface Coupon {
 }
 export interface StoreSettingsAdmin { store_enabled: boolean; config: StoreConfigAdmin; payments?: { mercadopago: boolean; webhook_signature: boolean; webhook_url: string };
   emails?: { configured: boolean; from: string | null };
-  public_store?: { mine: boolean; other_name: string | null };
+  store_slug?: string; store_url?: string;
 }
 
 /** Por que o produto aparece (ou não) na loja pública. */

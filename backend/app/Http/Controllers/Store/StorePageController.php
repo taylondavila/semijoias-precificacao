@@ -38,23 +38,34 @@ class StorePageController extends Controller
             : '<!doctype html><html lang="pt-BR"><head><meta charset="UTF-8" /><title>Loja</title><meta name="robots" content="noindex, nofollow" /></head><body><div id="root"></div></body></html>';
     }
 
-    private function live(): ?Setting
+    public function page(Request $request, ?string $path = null): Response|\Illuminate\Http\RedirectResponse
     {
-        $s = $this->store->settings();
-
-        return $s && $s->store_enabled ? $s : null;
-    }
-
-    public function page(Request $request, ?string $path = null): Response
-    {
-        $s = $this->live();
-        if (! $s) {
-            return $this->html($this->shell(), 200);
-        }
-        $cfg = $this->store->config($s);
-        $name = $s->store_name ?: config('app.name');
         $path = trim((string) $path, '/');
         $seg = $path === '' ? [] : explode('/', $path);
+        $first = $seg[0] ?? '';
+
+        // /loja e links antigos (/loja/produto/...) vão para a loja padrão.
+        if ($first === '' || in_array($first, Setting::RESERVED_SLUGS, true)) {
+            $default = $this->store->defaultStore();
+            if (! $default || ! $default->store_enabled) {
+                return $this->html($this->shell(), $first === '' ? 200 : 404);
+            }
+            $qs = $request->getQueryString();
+
+            return redirect(StoreContext::storeUrl($default, $path === '' ? '' : '/'.$path).($qs ? '?'.$qs : ''), $first === '' ? 302 : 301);
+        }
+
+        $this->store->useSlug(preg_match('/^[a-z0-9-]{1,60}$/i', $first) ? $first : '-');
+        $s = $this->store->settings();
+        if (! $s) {
+            return $this->html($this->inject($this->shell(), ['title' => 'Loja não encontrada', 'description' => '', 'image' => null, 'type' => 'website',
+                'index' => false, 'jsonld' => null, 'url' => StoreMail::publicUrl('/loja/'.$first), 'verification' => null]), 404);
+        }
+        $slug = $s->store_slug;
+        $seg = array_slice($seg, 1);
+        $path = implode('/', $seg);
+        $cfg = $this->store->config($s);
+        $name = $s->store_name ?: config('app.name');
 
         $meta = [
             'title' => $cfg['seo_title'] ?: "{$name} | Semi joias",
@@ -68,7 +79,7 @@ class StorePageController extends Controller
 
         $first = $seg[0] ?? '';
         if ($first === '') {
-            $meta['jsonld'] = ['@context' => 'https://schema.org', '@type' => 'Store', 'name' => $name, 'url' => StoreMail::publicUrl('/loja'),
+            $meta['jsonld'] = ['@context' => 'https://schema.org', '@type' => 'Store', 'name' => $name, 'url' => StoreContext::storeUrl($s),
                 'image' => $s->logo_url, 'description' => $meta['description'] ?: null];
         } elseif ($first === 'produtos' && count($seg) === 1) {
             $meta['title'] = "Todas as peças | {$name}";
@@ -94,7 +105,7 @@ class StorePageController extends Controller
                     'brand' => ['@type' => 'Brand', 'name' => $name],
                     'category' => $p['category']['name'] ?? null,
                     'offers' => [
-                        '@type' => 'Offer', 'priceCurrency' => 'BRL', 'price' => $p['price'], 'url' => StoreMail::publicUrl('/loja/produto/'.$p['slug']),
+                        '@type' => 'Offer', 'priceCurrency' => 'BRL', 'price' => $p['price'], 'url' => StoreContext::storeUrl($s, '/produto/'.$p['slug']),
                         'availability' => $p['available'] ? ($p['preorder'] ? 'https://schema.org/PreOrder' : 'https://schema.org/InStock') : 'https://schema.org/OutOfStock',
                         'itemCondition' => 'https://schema.org/NewCondition',
                     ],
@@ -111,7 +122,7 @@ class StorePageController extends Controller
             $meta = $this->notFound($meta, $name);
         }
 
-        $meta['url'] = StoreMail::publicUrl('/loja'.($path === '' ? '' : '/'.$path));
+        $meta['url'] = StoreContext::storeUrl($s, $path === '' ? '' : '/'.$path);
         $meta['verification'] = $cfg['google_site_verification'] ?? null;
 
         return $this->html($this->inject($this->shell(), $meta), $meta['status']);
@@ -155,25 +166,30 @@ class StorePageController extends Controller
         return response($body, $status)->header('Content-Type', 'text/html; charset=UTF-8')->header('Cache-Control', 'no-cache');
     }
 
+    /** Lojas no ar (uma por conta). */
+    private function liveStores()
+    {
+        return Setting::withoutGlobalScopes()->where('store_enabled', true)->orderBy('id')->get();
+    }
+
     public function sitemap(): Response
     {
-        $s = $this->live();
         $urls = [];
-        if ($s) {
-            $add = function (string $path, $lastmod = null, string $priority = '0.5') use (&$urls) {
-                $urls[] = ['loc' => StoreMail::publicUrl($path), 'lastmod' => $lastmod ? \Illuminate\Support\Carbon::parse($lastmod)->toAtomString() : null, 'priority' => $priority];
+        foreach ($this->liveStores() as $s) {
+            $add = function (string $path, $lastmod = null, string $priority = '0.5') use (&$urls, $s) {
+                $urls[] = ['loc' => StoreContext::storeUrl($s, $path), 'lastmod' => $lastmod ? \Illuminate\Support\Carbon::parse($lastmod)->toAtomString() : null, 'priority' => $priority];
             };
             $products = Product::withoutGlobalScopes()->where('user_id', $s->user_id)->where('store_active', true)
                 ->whereNull('pricing_error')->where('sale_price', '>', 0)->whereNotNull('slug')->orderBy('id')->get(['slug', 'category_id', 'updated_at']);
-            $add('/loja', $products->max('updated_at'), '1.0');
-            $add('/loja/produtos', $products->max('updated_at'), '0.8');
+            $add('', $products->max('updated_at'), '1.0');
+            $add('/produtos', $products->max('updated_at'), '0.8');
             $withProducts = $products->pluck('category_id')->filter()->unique();
             Category::withoutGlobalScopes()->where('user_id', $s->user_id)->where('store_visible', true)->whereNotNull('slug')
                 ->whereIn('id', $withProducts)->orderBy('store_position')->get(['slug', 'updated_at'])
-                ->each(fn ($c) => $add('/loja/categoria/'.$c->slug, $c->updated_at, '0.8'));
-            $products->each(fn ($p) => $add('/loja/produto/'.$p->slug, $p->updated_at, '0.7'));
+                ->each(fn ($c) => $add('/categoria/'.$c->slug, $c->updated_at, '0.8'));
+            $products->each(fn ($p) => $add('/produto/'.$p->slug, $p->updated_at, '0.7'));
             foreach (array_keys(self::PAGES) as $page) {
-                $add('/loja/'.$page, null, '0.3');
+                $add('/'.$page, null, '0.3');
             }
         }
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
@@ -188,10 +204,12 @@ class StorePageController extends Controller
     public function robots(): Response
     {
         $lines = ['User-agent: *'];
-        if ($this->live()) {
-            array_push($lines, 'Allow: /loja', 'Allow: /assets/', 'Allow: /storage/',
-                'Disallow: /loja/checkout', 'Disallow: /loja/carrinho', 'Disallow: /loja/conta', 'Disallow: /loja/pedido', 'Disallow: /loja/favoritos', 'Disallow: /loja/rastreio',
-                'Disallow: /api/', 'Disallow: /', '', 'Sitemap: '.StoreMail::publicUrl('/sitemap.xml'));
+        if ($this->liveStores()->isNotEmpty()) {
+            array_push($lines, 'Allow: /loja/', 'Allow: /assets/', 'Allow: /storage/');
+            foreach (self::PRIVATE as $p) {
+                $lines[] = 'Disallow: /loja/*/'.$p;
+            }
+            array_push($lines, 'Disallow: /api/', 'Disallow: /', '', 'Sitemap: '.StoreMail::publicUrl('/sitemap.xml'));
         } else {
             $lines[] = 'Disallow: /';
         }

@@ -32,9 +32,9 @@ export default function StoreApp() {
     <CustomerProvider>
     <CartProvider>
       <Routes>
-        <Route path="/loja/checkout/:etapa?" element={<Checkout />} />
-        <Route path="/loja/pedido/:numero" element={<OrderSuccess />} />
-        <Route path="/loja" element={<Shell />}>
+        <Route path="/checkout/:etapa?" element={<Checkout />} />
+        <Route path="/pedido/:numero" element={<OrderSuccess />} />
+        <Route path="/" element={<Shell />}>
           <Route index element={<Home />} />
           <Route path="produtos" element={<Catalog />} />
           <Route path="categoria/:slug" element={<Catalog />} />

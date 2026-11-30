@@ -96,10 +96,10 @@ export default function Catalog() {
     if (cats.length === 1 && !next.q && !next.promocao) {
       delete next.categoria;
       const s = new URLSearchParams(next).toString();
-      nav(`/loja/categoria/${cats[0]}${s ? `?${s}` : ''}`);
+      nav(`/categoria/${cats[0]}${s ? `?${s}` : ''}`);
     } else if (slug) {
       const s = new URLSearchParams(next).toString();
-      nav(`/loja/produtos${s ? `?${s}` : ''}`);
+      nav(`/produtos${s ? `?${s}` : ''}`);
     } else {
       setParams(next);
     }
@@ -174,7 +174,7 @@ export default function Catalog() {
         </label>
       </Group>
       {activeCount > 0 && (
-        <button type="button" className="lj-filtros__limpar" onClick={() => nav('/loja/produtos')}>
+        <button type="button" className="lj-filtros__limpar" onClick={() => nav('/produtos')}>
           Limpar filtros
         </button>
       )}
@@ -187,11 +187,11 @@ export default function Catalog() {
   return (
     <div className="lj-catalogo">
       <nav className="lj-trilha" aria-label="Você está em">
-        <Link to="/loja"><Icon name="home" /> Início</Link>
+        <Link to="/"><Icon name="home" /> Início</Link>
         <Icon name="chevron-right" className="lj-trilha__sep" />
         {categoryName ? (
           <>
-            <Link to="/loja/produtos">Produtos</Link>
+            <Link to="/produtos">Produtos</Link>
             <Icon name="chevron-right" className="lj-trilha__sep" />
             <strong>{categoryName}</strong>
           </>
@@ -233,7 +233,7 @@ export default function Catalog() {
           {error ? (
             <div className="lj-vazio">
               <h2>Não encontramos esta página</h2>
-              <Link to="/loja/produtos" className="lj-btn-vinho">Ver todos os produtos</Link>
+              <Link to="/produtos" className="lj-btn-vinho">Ver todos os produtos</Link>
             </div>
           ) : (
             <div className={`${layout === 'lista' ? 'lj-listagem' : 'lj-grade lj-grade--catalogo'} ${isFetching && !isLoading ? 'is-carregando' : ''}`}>
@@ -245,7 +245,7 @@ export default function Catalog() {
           {data && data.total === 0 && (
             <div className="lj-vazio">
               <p>Tente remover alguns filtros ou buscar por outro termo.</p>
-              <button type="button" className="lj-btn-vinho" onClick={() => nav('/loja/produtos')}>Limpar filtros</button>
+              <button type="button" className="lj-btn-vinho" onClick={() => nav('/produtos')}>Limpar filtros</button>
             </div>
           )}
           {data && data.last_page > 1 && (

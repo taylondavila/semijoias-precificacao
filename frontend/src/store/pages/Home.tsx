@@ -6,6 +6,7 @@ import { brl } from '../format';
 import { useSeo } from '../seo';
 import heroBg from '../assets/hero-bg.jpg';
 import { BannerCarousel } from '../BannerCarousel';
+import { routerLink } from '../base';
 
 function Section({ title, items, link, loading }: { title: string; items?: StoreProduct[]; link: string; loading: boolean }) {
   if (!loading && !items?.length) return null;
@@ -48,7 +49,7 @@ export default function Home() {
                 {hero.button_label} <Icon name="arrow-right" />
               </a>
             ) : (
-              <Link to={hero.button_link} className="lj-btn-ouro lj-hero__btn">
+              <Link to={routerLink(hero.button_link)} className="lj-btn-ouro lj-hero__btn">
                 {hero.button_label} <Icon name="arrow-right" />
               </Link>
             ))}
@@ -69,10 +70,10 @@ export default function Home() {
           <li><Icon name="headset" /><span><strong>Atendimento</strong>Suporte via WhatsApp</span></li>
         </ul>
 
-        <Section title="Destaques da Loja" items={data?.featured} link="/loja/produtos" loading={isLoading} />
-        <Section title="Mais Vendidos" items={data?.best_sellers} link="/loja/produtos?ordem=mais_vendidos" loading={false} />
-        <Section title="Promoções" items={data?.promotions} link="/loja/produtos?promocao=1" loading={false} />
-        <Section title="Novidades" items={data?.new_arrivals} link="/loja/produtos?ordem=novidades" loading={false} />
+        <Section title="Destaques da Loja" items={data?.featured} link="/produtos" loading={isLoading} />
+        <Section title="Mais Vendidos" items={data?.best_sellers} link="/produtos?ordem=mais_vendidos" loading={false} />
+        <Section title="Promoções" items={data?.promotions} link="/produtos?promocao=1" loading={false} />
+        <Section title="Novidades" items={data?.new_arrivals} link="/produtos?ordem=novidades" loading={false} />
       </div>
     </>
   );

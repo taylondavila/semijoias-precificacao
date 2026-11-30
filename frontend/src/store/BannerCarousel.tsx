@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom';
 import { Icon } from './Icon';
 import type { StoreBanner } from './api';
+import { routerLink } from './base';
 
 const INTERVAL = 6000;
 
 function BannerLink({ to, className, children, label }: { to: string | null; className: string; children: ReactNode; label?: string }) {
   if (!to) return <div className={className}>{children}</div>;
   if (/^https?:\/\//.test(to)) return <a href={to} className={className} aria-label={label} rel="noopener">{children}</a>;
-  return <Link to={to} className={className} aria-label={label}>{children}</Link>;
+  return <Link to={routerLink(to)} className={className} aria-label={label}>{children}</Link>;
 }
 
 /** Carrossel de banners da página inicial: troca sozinho, setas, bolinhas e arrastar no celular. */

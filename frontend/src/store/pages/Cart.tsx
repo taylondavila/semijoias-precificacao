@@ -131,7 +131,7 @@ export default function Cart() {
         <Icon name="cart" className="lj-vazio__ico" />
         <h1>Seu carrinho está vazio</h1>
         <p>Que tal conhecer nossas peças mais vendidas?</p>
-        <Link to="/loja/produtos" className="lj-btn-vinho">Ver produtos</Link>
+        <Link to="/produtos" className="lj-btn-vinho">Ver produtos</Link>
       </div>
     );
   }
@@ -145,7 +145,7 @@ export default function Cart() {
         <h1>
           <Icon name="cart" /> Carrinho de Compras <small>({count} {count === 1 ? 'item' : 'itens'})</small>
         </h1>
-        <Link to="/loja/produtos" className="lj-btn-contorno">
+        <Link to="/produtos" className="lj-btn-contorno">
           <Icon name="arrow-right" className="lj-inverte" /> Continuar comprando
         </Link>
       </div>
@@ -206,7 +206,7 @@ export default function Cart() {
           </div>
           {q && <FreeShippingBar q={q} />}
           <CepBox q={q} />
-          <button type="button" className="lj-btn-ouro lj-btn-grande" disabled={!q || !q.items.length} onClick={() => nav('/loja/checkout')}>
+          <button type="button" className="lj-btn-ouro lj-btn-grande" disabled={!q || !q.items.length} onClick={() => nav('/checkout')}>
             <Icon name="lock" /> Finalizar Compra
           </button>
         </aside>

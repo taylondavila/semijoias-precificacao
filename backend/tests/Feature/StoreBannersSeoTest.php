@@ -27,7 +27,7 @@ class StoreBannersSeoTest extends TestCase
         config(['services.mercadopago.access_token' => null, 'store.public_url' => 'https://loja.example.com']);
         $this->owner = User::factory()->create();
         app(AccountSetup::class)->run($this->owner);
-        Setting::withoutGlobalScopes()->where('user_id', $this->owner->id)->update(['store_enabled' => true, 'store_name' => 'Luxo Semi Joias']);
+        Setting::withoutGlobalScopes()->where('user_id', $this->owner->id)->update(['store_enabled' => true, 'store_name' => 'Luxo Semi Joias', 'store_slug' => 'luxo-semi-joias']);
     }
 
     private function guest(): static
@@ -105,12 +105,12 @@ class StoreBannersSeoTest extends TestCase
     {
         $p = $this->product('Colar "Coração" <Dourado>');
         $this->guest();
-        $r = $this->get('/loja/produto/'.$p['slug'])->assertOk()->assertHeader('Content-Type', 'text/html; charset=UTF-8');
+        $r = $this->get('/loja/luxo-semi-joias/produto/'.$p['slug'])->assertOk()->assertHeader('Content-Type', 'text/html; charset=UTF-8');
         $html = $r->getContent();
         $this->assertStringContainsString('<title>Colar &quot;Coração&quot; &lt;Dourado&gt; | Luxo Semi Joias</title>', $html);
         $this->assertStringContainsString('<meta name="robots" content="index, follow, max-image-preview:large" />', $html);
         $this->assertSame(1, substr_count($html, 'name="robots"'));
-        $this->assertStringContainsString('<link rel="canonical" href="https://loja.example.com/loja/produto/'.$p['slug'].'" />', $html);
+        $this->assertStringContainsString('<link rel="canonical" href="https://loja.example.com/loja/luxo-semi-joias/produto/'.$p['slug'].'" />', $html);
         $this->assertStringContainsString('<meta property="og:type" content="product" />', $html);
         $this->assertStringContainsString('<meta property="product:price:amount" content="69.90" />', $html);
         $this->assertMatchesRegularExpression('#<script type="application/ld\+json">(.+?)</script>#', $html);
@@ -127,13 +127,14 @@ class StoreBannersSeoTest extends TestCase
 
     public function test_paginas_privadas_e_inexistentes_nao_sao_indexadas(): void
     {
-        $this->get('/loja/checkout')->assertOk()->assertSee('noindex, nofollow', false);
-        $this->get('/loja/conta/pedidos/PED-1')->assertOk()->assertSee('noindex, nofollow', false);
-        $this->get('/loja/produto/nao-existe')->assertNotFound()->assertSee('Página não encontrada', false)->assertSee('noindex', false);
-        $this->get('/loja/categoria/nao-existe')->assertNotFound();
-        $this->get('/loja/qualquer-coisa')->assertNotFound();
-        $this->get('/loja')->assertOk()->assertSee('"@type":"Store"', false)->assertSee('index, follow', false);
-        $this->get('/loja/categoria/colares')->assertOk()->assertSee('<title>Colares | Luxo Semi Joias</title>', false);
+        $this->get('/loja/luxo-semi-joias/checkout')->assertOk()->assertSee('noindex, nofollow', false);
+        $this->get('/loja/luxo-semi-joias/conta/pedidos/PED-1')->assertOk()->assertSee('noindex, nofollow', false);
+        $this->get('/loja/luxo-semi-joias/produto/nao-existe')->assertNotFound()->assertSee('Página não encontrada', false)->assertSee('noindex', false);
+        $this->get('/loja/luxo-semi-joias/categoria/nao-existe')->assertNotFound();
+        $this->get('/loja/luxo-semi-joias/qualquer-coisa')->assertNotFound();
+        $this->get('/loja/nao-existe-esta-loja')->assertNotFound()->assertSee('noindex', false);
+        $this->get('/loja/luxo-semi-joias')->assertOk()->assertSee('"@type":"Store"', false)->assertSee('index, follow', false);
+        $this->get('/loja/luxo-semi-joias/categoria/colares')->assertOk()->assertSee('<title>Colares | Luxo Semi Joias</title>', false);
     }
 
     public function test_titulo_e_descricao_da_loja_e_verificacao_do_google_vem_do_painel(): void
@@ -148,7 +149,7 @@ class StoreBannersSeoTest extends TestCase
             'google_site_verification' => 'abc_DEF-123', 'ga4_id' => 'G-ABC123XYZ', 'meta_pixel_id' => '1234567890',
         ]])->assertOk();
         $this->guest();
-        $this->get('/loja')->assertOk()
+        $this->get('/loja/luxo-semi-joias')->assertOk()
             ->assertSee('<title>Luxo Semi Joias | Semi joias banhadas a ouro</title>', false)
             ->assertSee('<meta name="description" content="Brincos, colares e anéis com garantia." />', false)
             ->assertSee('<meta name="google-site-verification" content="abc_DEF-123" />', false);
@@ -162,14 +163,23 @@ class StoreBannersSeoTest extends TestCase
         $hidden = $this->product('Pulseira Rascunho', ['store_active' => false]);
         $this->guest();
         $xml = $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8')->getContent();
-        $this->assertStringContainsString('<loc>https://loja.example.com/loja</loc>', $xml);
-        $this->assertStringContainsString('<loc>https://loja.example.com/loja/produto/'.$p['slug'].'</loc>', $xml);
-        $this->assertStringContainsString('<loc>https://loja.example.com/loja/categoria/colares</loc>', $xml);
+        $this->assertStringContainsString('<loc>https://loja.example.com/loja/luxo-semi-joias</loc>', $xml);
+        $this->assertStringContainsString('<loc>https://loja.example.com/loja/luxo-semi-joias/produto/'.$p['slug'].'</loc>', $xml);
+        $this->assertStringContainsString('<loc>https://loja.example.com/loja/luxo-semi-joias/categoria/colares</loc>', $xml);
         $this->assertStringNotContainsString($hidden['slug'], $xml);
         $this->assertNotFalse(simplexml_load_string($xml));
 
         $this->get('/robots.txt')->assertOk()
-            ->assertSee('Sitemap: https://loja.example.com/sitemap.xml')->assertSee('Disallow: /loja/checkout')->assertSee('Allow: /loja');
+            ->assertSee('Sitemap: https://loja.example.com/sitemap.xml')->assertSee('Disallow: /loja/*/checkout')->assertSee('Allow: /loja/');
+    }
+
+    public function test_links_antigos_vao_para_a_loja_padrao(): void
+    {
+        $p = $this->product();
+        $this->guest();
+        $this->get('/loja')->assertRedirect('https://loja.example.com/loja/luxo-semi-joias');
+        $this->get('/loja/produto/'.$p['slug'].'?utm_source=x')->assertStatus(301)
+            ->assertRedirect('https://loja.example.com/loja/luxo-semi-joias/produto/'.$p['slug'].'?utm_source=x');
     }
 
     public function test_loja_fechada_bloqueia_indexacao(): void

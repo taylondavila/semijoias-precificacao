@@ -99,7 +99,7 @@ function CreateAccountBox({ o, token }: { o: PublicOrder; token: string }) {
   const [exists, setExists] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
-  if (done) return <div className="lj-pago"><Icon name="check-circle" /> <span><strong>Conta criada!</strong>Este pedido já está em <Link to="/loja/conta">Minha Conta</Link>.</span></div>;
+  if (done) return <div className="lj-pago"><Icon name="check-circle" /> <span><strong>Conta criada!</strong>Este pedido já está em <Link to="/conta">Minha Conta</Link>.</span></div>;
   if (customer) return null;
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -117,7 +117,7 @@ function CreateAccountBox({ o, token }: { o: PublicOrder; token: string }) {
       setBusy(false);
     }
   };
-  if (exists) return <p className="lj-ck-conta">Você já tem conta com <strong>{o.customer.email}</strong>. <Link to="/loja/conta">Entre</Link> para ver seus pedidos.</p>;
+  if (exists) return <p className="lj-ck-conta">Você já tem conta com <strong>{o.customer.email}</strong>. <Link to="/conta">Entre</Link> para ver seus pedidos.</p>;
   return (
     <form className="lj-criar-conta" onSubmit={submit} noValidate>
       <strong>Crie uma senha e acompanhe tudo em Minha Conta</strong>
@@ -186,7 +186,7 @@ export function OrderSuccess() {
           <div className="lj-vazio lj-vazio--pagina">
             <h1>Pedido não encontrado</h1>
             <p>Confira o link ou acompanhe pelo número do pedido e o e-mail da compra.</p>
-            <Link to="/loja/rastreio" className="lj-btn-vinho">Acompanhar pedido</Link>
+            <Link to="/rastreio" className="lj-btn-vinho">Acompanhar pedido</Link>
           </div>
         )}
         {o && (
@@ -210,8 +210,8 @@ export function OrderSuccess() {
             <CreateAccountBox o={o} token={token} />
             <div className="lj-sucesso__acoes">
               {wa && !o.payment && <a href={wa} className="lj-btn-whats" target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" /> Combinar pagamento pelo WhatsApp</a>}
-              <Link to={`/loja/rastreio?numero=${encodeURIComponent(o.number)}&email=${encodeURIComponent(o.customer.email)}`} className="lj-btn-vinho"><Icon name="box" /> Acompanhar Pedido</Link>
-              <Link to="/loja" className="lj-btn-contorno"><Icon name="edit" /> Continuar Comprando</Link>
+              <Link to={`/rastreio?numero=${encodeURIComponent(o.number)}&email=${encodeURIComponent(o.customer.email)}`} className="lj-btn-vinho"><Icon name="box" /> Acompanhar Pedido</Link>
+              <Link to="/" className="lj-btn-contorno"><Icon name="edit" /> Continuar Comprando</Link>
               {wa && o.payment && <a href={wa} className="lj-link lj-sucesso__ajuda" target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" /> Precisa de ajuda? Fale com a gente</a>}
             </div>
           </section>
@@ -283,7 +283,7 @@ export function Tracking() {
   return (
     <div className="lj-pagina lj-pagina--texto">
       <nav className="lj-trilha" aria-label="Você está em">
-        <Link to="/loja"><Icon name="home" /> Início</Link>
+        <Link to="/"><Icon name="home" /> Início</Link>
         <Icon name="chevron-right" className="lj-trilha__sep" />
         <strong>Acompanhar Pedido</strong>
       </nav>

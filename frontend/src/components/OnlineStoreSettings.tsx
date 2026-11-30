@@ -59,16 +59,16 @@ export default function OnlineStoreSettings({ tab, onTab }: { tab: SettingsTab; 
       <DraftNotice restoredAt={restoredAt} savedAt={null} onDiscard={discardDraft} />
 
       {/* ───── Aba Loja virtual ───── */}
-      <Card title="Loja no ar" description="Liga ou desliga a vitrine pública em /loja." className={show('loja')}
-        actions={<a href="/loja" target="_blank" rel="noreferrer" className="btn-ghost shrink-0 text-sm"><ExternalLink size={15} /> Abrir loja</a>}>
-        <Toggle checked={f.store_enabled} onChange={(v) => setF({ ...f, store_enabled: v })} label={<span className="font-medium">Loja virtual ativa (visível em /loja)</span>} />
+      <Card title="Loja no ar" description="Liga ou desliga a sua vitrine pública. Cada conta tem a própria loja, com endereço próprio." className={show('loja')}
+        actions={data?.store_url && <a href={new URL(data.store_url).pathname} target="_blank" rel="noreferrer" className="btn-ghost shrink-0 text-sm"><ExternalLink size={15} /> Abrir loja</a>}>
+        <Toggle checked={f.store_enabled} onChange={(v) => setF({ ...f, store_enabled: v })} label={<span className="font-medium">Loja virtual ativa</span>} />
         <p className="mt-1 pl-6 text-xs text-muted">Só aparecem os produtos marcados como “Publicar na loja” e com preço calculado. Custo e margem nunca são exibidos.</p>
-        {data?.public_store && !data.public_store.mine && data.public_store.other_name && (
-          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
-            <div className="font-medium">A loja pública (/loja) está mostrando os produtos de outra conta: {data.public_store.other_name}</div>
-            <p className="mt-1 text-xs text-muted">Por isso os produtos desta conta não aparecem lá. Ative a loja nesta conta e desligue na outra, ou peça para definir STORE_OWNER_EMAIL no servidor com o e-mail desta conta.</p>
+        <Field label="Endereço da sua loja" className="mt-4" hint="Só letras minúsculas, números e hífen. Ao trocar, o endereço antigo deixa de funcionar." error={fieldError(err, 'store_slug')}>
+          <div className="flex items-center gap-1 text-sm">
+            <span className="shrink-0 text-muted">{window.location.origin}/loja/</span>
+            <Input value={f.store_slug ?? ''} maxLength={60} onChange={(e) => setF({ ...f, store_slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') })} />
           </div>
-        )}
+        </Field>
       </Card>
 
       {/* ───── Aba Integrações ───── */}
@@ -130,7 +130,7 @@ export default function OnlineStoreSettings({ tab, onTab }: { tab: SettingsTab; 
             <Field label="Destaque do título (em dourado)" error={fieldError(err, 'config.hero.highlight')}><Input value={c.hero.highlight ?? ''} maxLength={40} onChange={(e) => setHero('highlight', e.target.value)} /></Field>
             <Field label="Texto de apoio" className="sm:col-span-2" error={fieldError(err, 'config.hero.subtitle')}><Input value={c.hero.subtitle ?? ''} maxLength={160} onChange={(e) => setHero('subtitle', e.target.value)} /></Field>
             <Field label="Texto do botão" error={fieldError(err, 'config.hero.button_label')}><Input value={c.hero.button_label ?? ''} maxLength={30} onChange={(e) => setHero('button_label', e.target.value)} /></Field>
-            <Field label="Link do botão" hint="Ex.: /loja/categoria/colares" error={fieldError(err, 'config.hero.button_link')}><Input value={c.hero.button_link ?? ''} onChange={(e) => setHero('button_link', e.target.value)} /></Field>
+            <Field label="Link do botão" hint="Ex.: /loja/categoria/colares (página da sua loja)" error={fieldError(err, 'config.hero.button_link')}><Input value={c.hero.button_link ?? ''} onChange={(e) => setHero('button_link', e.target.value)} /></Field>
           </div>
       </Card>
 

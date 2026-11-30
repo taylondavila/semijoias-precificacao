@@ -131,7 +131,7 @@ class OrderPayments
 
     private function card(Order $o): array
     {
-        $back = $this->publicUrl()."/loja/pedido/{$o->number}?token={$o->access_token}";
+        $back = $this->publicUrl().\App\Services\StoreContext::storePath($o->user_id, "/pedido/{$o->number}?token={$o->access_token}");
         $pref = $this->mp->createPreference([
             'items' => [[
                 'id' => $o->number, 'title' => "Pedido {$o->number}", 'quantity' => 1,

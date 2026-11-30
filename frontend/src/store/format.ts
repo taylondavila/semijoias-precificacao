@@ -7,8 +7,8 @@ export const brl = (v: Decimal.Value | null | undefined) => brlFmt.format(new De
 
 export const dec = (v: Decimal.Value | null | undefined) => new Decimal(v ?? 0);
 
-export const productUrl = (slug: string) => `/loja/produto/${slug}`;
-export const categoryUrl = (slug: string) => `/loja/categoria/${slug}`;
+export const productUrl = (slug: string) => `/produto/${slug}`;
+export const categoryUrl = (slug: string) => `/categoria/${slug}`;
 
 export const onlyDigits = (s: string) => s.replace(/\D/g, '');
 export const maskCep = (s: string) => {

@@ -25,7 +25,7 @@ class StoreCheckoutTest extends TestCase
         parent::setUp();
         $this->owner = User::factory()->create();
         app(AccountSetup::class)->run($this->owner);
-        Setting::withoutGlobalScopes()->where('user_id', $this->owner->id)->update(['store_enabled' => true, 'store_name' => 'Luxo Semi Joias']);
+        Setting::withoutGlobalScopes()->where('user_id', $this->owner->id)->update(['store_enabled' => true, 'store_name' => 'Luxo Semi Joias', 'store_slug' => 'luxo-semi-joias']);
     }
 
     private function product(array $attrs = []): Product

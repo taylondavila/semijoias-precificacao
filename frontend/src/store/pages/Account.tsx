@@ -1,3 +1,4 @@
+import { routerLink, storeHref } from '../base';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -53,7 +54,7 @@ function PasswordInput({ value, onChange, autoComplete, id }: { value: string; o
 function Crumbs({ title }: { title: string }) {
   return (
     <nav className="lj-trilha" aria-label="Você está em">
-      <Link to="/loja"><Icon name="home" /> Início</Link>
+      <Link to="/"><Icon name="home" /> Início</Link>
       <Icon name="chevron-right" className="lj-trilha__sep" />
       <strong>{title}</strong>
     </nav>
@@ -63,7 +64,7 @@ function Crumbs({ title }: { title: string }) {
 // ---------------------------------------------------------------- Entrar / Criar conta
 
 function safeBack(v: string | null) {
-  return v && v.startsWith('/loja') && !v.startsWith('//') ? v : '/loja/conta';
+  return v && v.startsWith('/') && !v.startsWith('//') ? routerLink(v) : '/conta';
 }
 
 function AuthScreen({ cfg }: { cfg?: StoreConfig }) {
@@ -145,7 +146,7 @@ function AuthScreen({ cfg }: { cfg?: StoreConfig }) {
             </label>
             {re.msg && <p className="lj-erro">{re.msg}</p>}
             <button className="lj-btn-ouro" disabled={busy}>{busy && tab === 'cadastrar' ? 'Criando…' : 'Criar conta'}</button>
-            <p className="lj-conta-auth__nota">Ao criar a conta você concorda com os <Link to="/loja/termos">Termos de Uso</Link> e a <Link to="/loja/privacidade">Política de Privacidade</Link>.</p>
+            <p className="lj-conta-auth__nota">Ao criar a conta você concorda com os <Link to="/termos">Termos de Uso</Link> e a <Link to="/privacidade">Política de Privacidade</Link>.</p>
           </form>
           <button type="button" className="lj-conta-auth__troca" onClick={() => setTab('entrar')}>Já tenho conta</button>
         </section>
@@ -211,7 +212,7 @@ export function ResetPassword() {
       const r = await api.post<{ token: string; customer: CustomerProfile }>('/store/account/reset', { email, token, ...f });
       customerTokenStore.set(r.token);
       qc.setQueryData(['store', 'account'], r.customer);
-      window.location.replace('/loja/conta');
+      window.location.replace(storeHref('/conta'));
     } catch (ex) {
       e.fail(ex);
       setBusy(false);
@@ -226,7 +227,7 @@ export function ResetPassword() {
           {!email || !token ? (
             <>
               <p>Este link está incompleto. Peça um novo na tela de entrar.</p>
-              <button type="button" className="lj-btn-vinho" onClick={() => nav('/loja/conta')}>Ir para entrar</button>
+              <button type="button" className="lj-btn-vinho" onClick={() => nav('/conta')}>Ir para entrar</button>
             </>
           ) : (
             <form onSubmit={submit} className="lj-ck-campos" noValidate>
@@ -235,7 +236,7 @@ export function ResetPassword() {
               <Field label="Confirme a nova senha" error={e.errors.password_confirmation}><PasswordInput value={f.password_confirmation} onChange={(v) => setF({ ...f, password_confirmation: v })} autoComplete="new-password" /></Field>
               <small className="lj-conta__nota">Pelo menos 8 caracteres, com letras e números.</small>
               {(e.errors.token || e.msg) && (
-                <p className="lj-erro">{e.errors.token ?? e.msg} {e.errors.token && <Link to="/loja/conta">Pedir novo link</Link>}</p>
+                <p className="lj-erro">{e.errors.token ?? e.msg} {e.errors.token && <Link to="/conta">Pedir novo link</Link>}</p>
               )}
               <button className="lj-btn-vinho" disabled={busy || !f.password}>{busy ? 'Salvando…' : 'Salvar e entrar'}</button>
             </form>
@@ -264,11 +265,11 @@ export default function Account() {
 
   if (loading) return <div className="lj-pagina"><p className="lj-ck-carregando">Carregando sua conta…</p></div>;
   if (!customer) {
-    if (numero) return <Navigate to="/loja/conta" replace />;
+    if (numero) return <Navigate to="/conta" replace />;
     return <AuthScreen cfg={cfg} />;
   }
   const current = numero ? 'pedidos' : aba;
-  if (!TABS.some((t) => t.slug === current)) return <Navigate to="/loja/conta" replace />;
+  if (!TABS.some((t) => t.slug === current)) return <Navigate to="/conta" replace />;
 
   return (
     <div className="lj-pagina">
@@ -281,13 +282,13 @@ export default function Account() {
           </div>
           <nav aria-label="Minha conta">
             {TABS.map((t) => (
-              <NavLink key={t.slug} to={t.slug === 'pedidos' ? '/loja/conta' : `/loja/conta/${t.slug}`} end={t.slug !== 'pedidos'}
+              <NavLink key={t.slug} to={t.slug === 'pedidos' ? '/conta' : `/conta/${t.slug}`} end={t.slug !== 'pedidos'}
                 className={() => (current === t.slug ? 'is-on' : '')}>
                 <Icon name={t.icon} /> {t.label}
               </NavLink>
             ))}
-            <Link to="/loja/favoritos"><Icon name="heart" /> Favoritos</Link>
-            <button type="button" onClick={async () => { await logout(); nav('/loja'); }}><Icon name="logout" /> Sair</button>
+            <Link to="/favoritos"><Icon name="heart" /> Favoritos</Link>
+            <button type="button" onClick={async () => { await logout(); nav('/'); }}><Icon name="logout" /> Sair</button>
           </nav>
         </aside>
         <section className="lj-conta__corpo">
@@ -310,13 +311,13 @@ function Orders() {
         <div className="lj-conta-vazio">
           <Icon name="box" />
           <p>Você ainda não fez pedidos com esta conta.</p>
-          <Link to="/loja/produtos" className="lj-btn-vinho">Conhecer as peças</Link>
+          <Link to="/produtos" className="lj-btn-vinho">Conhecer as peças</Link>
         </div>
       )}
       <ul className="lj-conta-pedidos">
         {data?.data.map((o) => (
           <li key={o.number}>
-            <Link to={`/loja/conta/pedidos/${encodeURIComponent(o.number)}`}>
+            <Link to={`/conta/pedidos/${encodeURIComponent(o.number)}`}>
               <span className="lj-conta-pedidos__fotos">
                 {o.images.length ? o.images.map((src, i) => <img key={i} src={src} alt="" loading="lazy" />) : <span className="lj-ck-resumo__sem" />}
               </span>
@@ -350,7 +351,7 @@ function OrderView({ numero }: { numero: string }) {
   const { data: o, isLoading, error } = useCustomerOrder(numero, true);
   return (
     <>
-      <Link to="/loja/conta" className="lj-conta__voltar"><Icon name="chevron-left" /> Meus pedidos</Link>
+      <Link to="/conta" className="lj-conta__voltar"><Icon name="chevron-left" /> Meus pedidos</Link>
       {isLoading && <p>Carregando…</p>}
       {error && <p className="lj-erro">Pedido não encontrado nesta conta.</p>}
       {o && (
@@ -561,7 +562,7 @@ function Security() {
     try {
       await accountApi.destroy(del);
       await logout().catch(() => {});
-      nav('/loja', { replace: true });
+      nav('/', { replace: true });
     } catch (ex) {
       d.fail(ex);
       setBusy(false);

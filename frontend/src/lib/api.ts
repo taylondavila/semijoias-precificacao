@@ -1,3 +1,4 @@
+import { skey, storeSlug } from '../store/base';
 const BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
 const TOKEN_KEY = 'sj_token';
 
@@ -24,20 +25,20 @@ export class ApiError extends Error {
   }
 }
 
-/** Token da cliente da loja (separado do login do painel). */
+/** Token da cliente da loja (separado do login do painel e de loja para loja). */
 const CUSTOMER_KEY = 'lj_cliente_token';
 export const customerTokenStore = {
   get: () => {
     try {
-      return localStorage.getItem(CUSTOMER_KEY);
+      return localStorage.getItem(skey(CUSTOMER_KEY));
     } catch {
       return null;
     }
   },
   set: (t: string | null) => {
     try {
-      if (t) localStorage.setItem(CUSTOMER_KEY, t);
-      else localStorage.removeItem(CUSTOMER_KEY);
+      if (t) localStorage.setItem(skey(CUSTOMER_KEY), t);
+      else localStorage.removeItem(skey(CUSTOMER_KEY));
     } catch {
       /* navegador sem armazenamento */
     }
@@ -55,6 +56,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const isStore = path.startsWith('/store/');
   const token = isStore ? customerTokenStore.get() : tokenStore.get();
   if (token) headers.Authorization = `Bearer ${token}`;
+  if (isStore && storeSlug()) headers['X-Loja'] = storeSlug();
   let payload: BodyInit | undefined;
   if (body instanceof FormData) payload = body;
   else if (body !== undefined) {
