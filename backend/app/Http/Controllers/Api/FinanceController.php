@@ -160,7 +160,7 @@ class FinanceController extends Controller
 
     public function show(int $id)
     {
-        return FinanceEntry::with('category:id,name,color', 'order:id,number,status')->findOrFail($id);
+        return FinanceEntry::with('category:id,name,color', 'order:id,number,status', 'sale:id,number,status')->findOrFail($id);
     }
 
     public function update(Request $request, int $id)
@@ -187,7 +187,7 @@ class FinanceController extends Controller
 
     public function pay(Request $request, int $id)
     {
-        $entry = $this->editable($id);
+        $entry = $this->editable($id, true);
         $data = $request->validate([
             'paid_at' => ['nullable', 'date_format:Y-m-d'],
             'payment_method' => ['nullable', Rule::in(array_keys(FinanceEntry::PAYMENT_METHODS))],
@@ -199,16 +199,18 @@ class FinanceController extends Controller
 
     public function unpay(int $id)
     {
-        $entry = $this->editable($id);
+        $entry = $this->editable($id, true);
         $entry->update(['paid_at' => null]);
 
         return $entry->load('category:id,name,color');
     }
 
-    private function editable(int $id): FinanceEntry
+    /** Lançamentos automáticos não são editados à mão; parcelas de venda presencial podem ser marcadas como recebidas. */
+    private function editable(int $id, bool $payment = false): FinanceEntry
     {
         $entry = FinanceEntry::findOrFail($id);
         abort_if($entry->source === 'pedido', 422, 'Este lançamento vem de um pedido da loja. Para mudar, altere o status do pedido.');
+        abort_if($entry->source === 'venda' && ! $payment, 422, 'Este lançamento vem de uma venda presencial. Para mudar, cancele a venda em Vendas Presenciais.');
 
         return $entry;
     }
@@ -279,6 +281,7 @@ class FinanceController extends Controller
             ->whereBetween('due_date', [$today, today()->addDays(7)->toDateString()])->orderBy('due_date')->limit(10)->get();
 
         $storeSales = FinanceEntry::where('source', 'pedido')->whereBetween('paid_at', [$from, $to]);
+        $inPerson = FinanceEntry::where('source', 'venda')->whereBetween('paid_at', [$from, $to]);
 
         return [
             'period' => ['from' => $from, 'to' => $to],
@@ -296,6 +299,8 @@ class FinanceController extends Controller
                 'overdue_count' => FinanceEntry::whereNull('paid_at')->where('due_date', '<', $today)->count(),
                 'store_sales' => Pricing::str($sum(clone $storeSales), 2),
                 'store_orders' => (clone $storeSales)->count(),
+                'in_person_sales' => Pricing::str((clone $inPerson)->sum('amount') ?: 0, 2),
+                'in_person_count' => (clone $inPerson)->distinct()->count('sale_id'),
             ],
             'expenses_by_category' => $byCategory('despesa'),
             'income_by_category' => $byCategory('receita'),

@@ -1,6 +1,6 @@
 # Sistema de Precificação de Semi Joias
 
-Controle de custos, montagem de peças, precificação (markup ou margem), estoque e relatórios para lojas de semi joias.
+Controle de custos, montagem de peças, precificação (markup ou margem), estoque, vendas presenciais, financeiro e relatórios para lojas de semi joias.
 
 - **backend/**: API em Laravel 13 + PostgreSQL, login por token (Sanctum). A mesma API serve o site e um futuro app de celular.
 - **frontend/**: app React + TypeScript + Tailwind, responsivo (menu lateral no computador, barra inferior no celular).
@@ -71,4 +71,4 @@ Testes: `cd backend && php artisan test` (usa o banco `semijoias_test`) e `cd fr
 
 Login: `POST /api/login` com `email`, `password`, `device_name` → devolve `token`. Envie `Authorization: Bearer TOKEN` nas demais rotas.
 
-Principais rotas: `/api/materials`, `/api/products` (com `components` e `expense_ids`), `/api/pricing/calculate`, `/api/stock`, `/api/stock/movements`, `/api/productions`, `/api/price-table` (+ `/export` e `/bulk-update`), `/api/dashboard`, `/api/reports/{custo|preco|lucro|materiais|estoque|rentaveis|margem_baixa|historico}`, `/api/finance/{summary|entries|categories}`, `/api/settings`, `/api/categories`, `/api/units`, `/api/suppliers`, `/api/expenses`.
+Principais rotas: `/api/materials`, `/api/products` (com `components` e `expense_ids`), `/api/pricing/calculate`, `/api/stock`, `/api/stock/movements`, `/api/productions`, `/api/price-table` (+ `/export` e `/bulk-update`), `/api/dashboard`, `/api/reports/{custo|preco|lucro|materiais|estoque|rentaveis|margem_baixa|historico}`, `/api/finance/{summary|entries|categories}`, `/api/sales` (vendas presenciais, + `/{id}/cancel`), `/api/settings`, `/api/categories`, `/api/units`, `/api/suppliers`, `/api/expenses`.
