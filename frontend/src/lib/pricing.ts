@@ -9,7 +9,7 @@ export type ModoDespesa = 'fixo' | 'percentual_venda';
 
 export class PricingError extends Error {}
 
-const D = (v: Num | null | undefined) => new Decimal(v ?? 0);
+export const D = (v: Num | null | undefined) => new Decimal(v ?? 0);
 
 /** Converte texto em formato brasileiro ("1.234,56" ou "18,5") para Decimal. */
 export function parseBR(input: string | number | null | undefined): Decimal | null {

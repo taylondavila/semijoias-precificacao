@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle, ArrowDownCircle, ArrowUpCircle, CalendarClock, Check, ChevronLeft, ChevronRight, Pencil, PiggyBank, Plus, RotateCcw,
-  Search, ShoppingCart, Trash2, TrendingUp, Wallet,
+  HandCoins, Search, ShoppingCart, Trash2, TrendingUp, Wallet,
 } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api, qs } from '../lib/api';
@@ -18,13 +19,14 @@ export interface FinanceCategory { id: number; name: string; kind: Kind; color: 
 export interface FinanceEntry {
   id: number; kind: Kind; description: string; category_id: number | null; category: Pick<FinanceCategory, 'id' | 'name' | 'color'> | null;
   amount: string; due_date: string; paid_at: string | null; payment_method: string | null; contact: string | null; notes: string | null;
-  series_id: string | null; installment: number | null; installments: number | null; order_id: number | null; source: 'manual' | 'pedido' | 'estoque'; status: Status;
+  series_id: string | null; installment: number | null; installments: number | null; order_id: number | null; sale_id?: number | null; source: 'manual' | 'pedido' | 'estoque' | 'venda'; status: Status;
 }
 interface Summary {
   period: { from: string; to: string };
   cards: {
     received: string; paid: string; result: string; margin: string | null; to_receive: string; to_pay: string; forecast: string; cash_balance: string;
     overdue_receive: string; overdue_pay: string; overdue_count: number; store_sales: string; store_orders: number;
+    in_person_sales?: string; in_person_count?: number;
   };
   expenses_by_category: { id: number | null; name: string; total: string; count: number }[];
   income_by_category: { id: number | null; name: string; total: string; count: number }[];
@@ -246,6 +248,14 @@ function CategoryBars({ rows, kind }: { rows: Summary['expenses_by_category']; k
   );
 }
 
+/** De onde vieram as vendas recebidas: pedidos da loja e vendas presenciais. */
+function salesHint(c: Summary['cards']) {
+  const parts = [];
+  if (c.store_orders) parts.push(`${formatBRL(c.store_sales)} de ${c.store_orders} ${c.store_orders === 1 ? 'pedido' : 'pedidos'} da loja`);
+  if (c.in_person_count) parts.push(`${formatBRL(c.in_person_sales)} de ${c.in_person_count} ${c.in_person_count === 1 ? 'venda presencial' : 'vendas presenciais'}`);
+  return parts.length ? parts.join(' · ') : 'Pedidos da loja e vendas presenciais entram sozinhos';
+}
+
 function SummaryTab({ month, onOverdue }: { month: string; onOverdue: () => void }) {
   const range = monthRange(month);
   const { data, isLoading } = useQuery({ queryKey: ['finance-summary', range], queryFn: () => api.get<Summary>(`/finance/summary${qs(range)}`) });
@@ -267,7 +277,7 @@ function SummaryTab({ month, onOverdue }: { month: string; onOverdue: () => void
         </button>
       )}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Entradas recebidas" value={formatBRL(c.received)} tone="good" hint={c.store_orders ? `${formatBRL(c.store_sales)} de ${c.store_orders} ${c.store_orders === 1 ? 'pedido' : 'pedidos'} da loja` : 'Pedidos pagos da loja entram sozinhos'} />
+        <Stat label="Entradas recebidas" value={formatBRL(c.received)} tone="good" hint={salesHint(c)} />
         <Stat label="Saídas pagas" value={formatBRL(c.paid)} tone="bad" />
         <Stat label="Lucro do mês" value={formatBRL(c.result)} tone={result >= 0 ? 'gold' : 'bad'} hint={c.margin !== null ? `Margem de ${formatPct(c.margin)} sobre as entradas` : 'Entradas − saídas já realizadas'} />
         <Stat label="Saldo em caixa" value={formatBRL(c.cash_balance)} hint="Tudo que entrou menos tudo que saiu, até o fim do mês" />
@@ -354,6 +364,7 @@ function EntriesTab({ month, status, setStatus, onEdit }: { month: string; statu
             <tbody>
               {data.data.map((e) => {
                 const auto = e.source === 'pedido';
+                const fromSale = e.source === 'venda';
                 return (
                   <tr key={e.id}>
                     <td className="whitespace-nowrap">
@@ -369,6 +380,7 @@ function EntriesTab({ month, status, setStatus, onEdit }: { month: string; statu
                         {[e.contact, e.payment_method && PAYMENT_METHODS[e.payment_method], e.installments && !e.description.includes('/') ? `${e.installment}/${e.installments}` : null, e.notes].filter(Boolean).join(' · ')}
                         {auto && <span className="ml-1 inline-flex items-center gap-1"><ShoppingCart size={12} /> automático do pedido</span>}
                         {e.source === 'estoque' && <span className="ml-1">· da entrada no estoque</span>}
+                        {fromSale && <Link to="/vendas" className="ml-1 inline-flex items-center gap-1 underline-offset-2 hover:underline"><HandCoins size={12} /> venda presencial</Link>}
                       </div>
                     </td>
                     <td className="text-muted">{e.category?.name ?? '—'}</td>
@@ -381,8 +393,10 @@ function EntriesTab({ month, status, setStatus, onEdit }: { month: string; statu
                         ) : (
                           <button className="btn-outline px-2.5 py-1 text-xs" onClick={() => actions.pay.mutate(e)}><Check size={14} /> {e.kind === 'receita' ? 'Recebi' : 'Paguei'}</button>
                         )}
-                        <button className="btn-ghost p-1.5" title="Editar" onClick={() => onEdit(e)}><Pencil size={15} /></button>
-                        <button className="btn-danger p-1.5" title="Excluir" onClick={() => actions.askRemove(e)}><Trash2 size={15} /></button>
+                        {!fromSale && (<>
+                          <button className="btn-ghost p-1.5" title="Editar" onClick={() => onEdit(e)}><Pencil size={15} /></button>
+                          <button className="btn-danger p-1.5" title="Excluir" onClick={() => actions.askRemove(e)}><Trash2 size={15} /></button>
+                        </>)}
                       </>)}
                     </td>
                   </tr>

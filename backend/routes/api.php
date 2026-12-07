@@ -106,6 +106,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/entries/{id}/unpay', 'unpay')->whereNumber('id');
     });
 
+    Route::get('/sales', [Api\SaleController::class, 'index']);
+    Route::post('/sales', [Api\SaleController::class, 'store']);
+    Route::get('/sales/{id}', [Api\SaleController::class, 'show'])->whereNumber('id');
+    Route::post('/sales/{id}/cancel', [Api\SaleController::class, 'cancel'])->whereNumber('id');
+    Route::delete('/sales/{id}', [Api\SaleController::class, 'destroy'])->whereNumber('id');
+
     Route::get('/dashboard', Api\DashboardController::class);
     Route::get('/reports/{type}', [Api\ReportController::class, 'show']);
 

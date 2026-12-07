@@ -16,7 +16,7 @@ class FinanceEntry extends Model
     ];
 
     protected $fillable = ['kind', 'description', 'category_id', 'amount', 'due_date', 'paid_at', 'payment_method', 'contact', 'notes',
-        'series_id', 'installment', 'installments', 'order_id', 'source', 'user_id'];
+        'series_id', 'installment', 'installments', 'order_id', 'sale_id', 'source', 'user_id'];
 
     protected $casts = ['amount' => 'decimal:2', 'due_date' => 'date:Y-m-d', 'paid_at' => 'date:Y-m-d', 'installment' => 'integer', 'installments' => 'integer'];
 
@@ -30,6 +30,11 @@ class FinanceEntry extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    public function sale(): BelongsTo
+    {
+        return $this->belongsTo(Sale::class);
     }
 
     /** pago | atrasado | aberto */
