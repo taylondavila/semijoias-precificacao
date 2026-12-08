@@ -5,7 +5,8 @@ import { Plus, Search, AlertTriangle } from 'lucide-react';
 import { api, qs } from '../lib/api';
 import { useCategories } from '../lib/hooks';
 import type { Product } from '../lib/types';
-import { formatBRL, formatNum, formatPct } from '../lib/pricing';
+import { formatQty } from '../lib/stockUnits';
+import { formatBRL, formatPct } from '../lib/pricing';
 import { Badge, Card, Empty, Input, PageHeader, Select, Spinner } from '../components/ui';
 
 export default function Products() {
@@ -44,7 +45,7 @@ export default function Products() {
                   </div>
                   <div className="text-xs text-muted">{p.sku} · {p.category?.name ?? 'Sem categoria'}</div>
                   <div className="mt-2 flex items-end justify-between">
-                    <div className="text-xs text-muted">Custo {formatBRL(p.unit_cost)}<br />Estoque {formatNum(p.stock_qty, 0)}</div>
+                    <div className="text-xs text-muted">Custo {formatBRL(p.unit_cost)}<br />Estoque {formatQty(p.stock_qty, p.stock_unit)}</div>
                     <div className="text-right">
                       <div className="font-bold text-xl font-semibold text-gold-700 tabular-nums">{formatBRL(p.sale_price)}</div>
                       <div className="flex items-center justify-end gap-1 text-xs">

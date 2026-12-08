@@ -135,9 +135,9 @@ class FlowTest extends TestCase
         $m = $this->getJson("/api/materials/{$id}")->json();
         $this->assertSame('40.0000', $m['stock_qty']);
         $this->assertSame('3.00000000', $m['average_cost']);
-        $this->postJson('/api/stock/movements', ['item_type' => 'material', 'item_id' => $id, 'type' => 'perda', 'quantity' => 2])->assertCreated();
-        $this->postJson('/api/stock/movements', ['item_type' => 'material', 'item_id' => $id, 'type' => 'saida', 'quantity' => 999])->assertStatus(422);
-        $this->postJson('/api/stock/movements', ['item_type' => 'material', 'item_id' => $id, 'type' => 'ajuste', 'quantity' => 30])->assertCreated()->assertJsonPath('quantity', '-8.0000');
+        $this->postJson('/api/stock/movements', ['item_type' => 'material', 'item_id' => $id, 'type' => 'perda', 'quantity' => 2, 'notes' => 'Quebrou'])->assertCreated();
+        $this->postJson('/api/stock/movements', ['item_type' => 'material', 'item_id' => $id, 'type' => 'saida', 'quantity' => 999, 'notes' => 'Uso'])->assertStatus(422);
+        $this->postJson('/api/stock/movements', ['item_type' => 'material', 'item_id' => $id, 'type' => 'ajuste', 'quantity' => 30, 'notes' => 'Inventário'])->assertCreated()->assertJsonPath('quantity', '-8.0000');
         $this->assertSame(4, $this->getJson('/api/stock/movements?item_type=material&item_id='.$id)->json('total'));
     }
 

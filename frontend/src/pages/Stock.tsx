@@ -6,6 +6,7 @@ import { MOVEMENT_TYPES, type Material, type Paginated, type Product, type Stock
 import { formatBRL, formatNum } from '../lib/pricing';
 import { Badge, Card, Empty, ErrorBox, Field, Input, Modal, NumInput, PageHeader, Select, Spinner, Stat, Toggle } from '../components/ui';
 import { Thumb } from '../components/kit';
+import { formatQty, qtyProblem } from '../lib/stockUnits';
 
 type StockProduct = Product & { reserved?: number; available?: number };
 type Overview = { materials: Material[]; products: StockProduct[] };
@@ -31,7 +32,9 @@ function MovementModal({ data, onClose, preset }: { data: Overview; onClose: () 
   const q = norm(find);
   // Mantém o item escolhido na lista mesmo que não bata com a busca.
   const options = items.filter((i) => matches(i, q) || String(i.id) === f.item_id);
-  const unit = f.item_type === 'material' ? item?.consumption_unit ?? '' : 'un';
+  const unit = f.item_type === 'material' ? item?.consumption_unit ?? '' : item?.stock_unit ?? 'UN';
+  const problem = f.item_type === 'produto' ? qtyProblem(unit, f.quantity) : null;
+  const needsNotes = f.type !== 'entrada';
   const save = useMutation({
     mutationFn: () => api.post('/stock/movements', { ...f, unit_cost: f.unit_cost || null }),
     onSuccess: () => { ['stock', 'movements', 'materials', 'products', 'dashboard', 'finance-summary', 'finance-entries'].forEach((k) => qc.invalidateQueries({ queryKey: [k] })); onClose(); },
@@ -64,12 +67,13 @@ function MovementModal({ data, onClose, preset }: { data: Overview; onClose: () 
                   }} /></div>
               <Select value={f.item_id} onChange={(e) => setF({ ...f, item_id: e.target.value })} required>
                 <option value="">Selecione</option>
-                {options.map((i) => <option key={i.id} value={i.id}>{i.name} ({i.sku}) · saldo {formatNum(i.stock_qty)}</option>)}
+                {options.map((i) => <option key={i.id} value={i.id}>{i.name} ({i.sku}) · saldo {'stock_unit' in i ? formatQty(i.stock_qty, i.stock_unit) : `${formatNum(i.stock_qty)} ${(i as Material).consumption_unit}`}</option>)}
               </Select>
             </div>
           </Field>
           <Field label={f.type === 'ajuste' ? 'Novo saldo' : 'Quantidade'} hint={f.item_type === 'material' && item?.calc_type === 'metro' ? 'Correntes são controladas em centímetros (1 m = 100 cm)' : undefined}>
             <NumInput value={f.quantity} onChange={(v) => setF({ ...f, quantity: v })} suffix={unit} required />
+            {problem && <p className="mt-1 text-xs text-bad">{problem}</p>}
           </Field>
           {f.type === 'entrada' && f.item_type === 'material' && (
             <Field label={`Custo por ${unit || 'unidade'}`} hint="Atualiza o custo médio de compra">
@@ -81,10 +85,12 @@ function MovementModal({ data, onClose, preset }: { data: Overview; onClose: () 
               <Toggle checked={f.add_expense} onChange={(v) => setF({ ...f, add_expense: v })} label="Lançar esta compra como despesa paga no Financeiro" />
             </div>
           )}
-          <Field label="Observação" className="sm:col-span-2"><Input value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
+          <Field label={needsNotes ? 'Justificativa *' : 'Justificativa (opcional)'} className="sm:col-span-2" hint={needsNotes ? 'Obrigatória para saída, perda e ajuste. Fica no histórico.' : undefined}>
+            <Input value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} required={needsNotes} maxLength={1000} placeholder={f.type === 'ajuste' ? 'Ex.: contagem do inventário' : f.type === 'entrada' ? 'Ex.: compra do fornecedor' : 'Ex.: peça com defeito'} />
+          </Field>
         </div>
         {save.error && <ErrorBox error={save.error} />}
-        <div className="flex justify-end gap-2"><button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button><button className="btn-primary" disabled={save.isPending}>Registrar</button></div>
+        <div className="flex justify-end gap-2"><button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button><button className="btn-primary" disabled={save.isPending || !!problem}>Registrar</button></div>
       </form>
     </Modal>
   );
@@ -140,7 +146,7 @@ export default function Stock() {
       matValue: sum(data.materials.map((m) => Number(m.stock_value))),
       prodCost: sum(data.products.map((p) => Math.max(0, Number(p.stock_qty)) * Number(p.unit_cost))),
       prodSale: sum(data.products.map((p) => Math.max(0, Number(p.stock_qty)) * Number(p.sale_price))),
-      prodUnits: sum(data.products.map((p) => Math.max(0, Number(p.stock_qty)))),
+      prodInStock: data.products.filter((p) => Number(p.stock_qty) > 0).length,
       zero: data.materials.filter((m) => Number(m.stock_qty) <= 0).length + data.products.filter((p) => Number(p.stock_qty) <= 0).length,
       reserved: sum(data.products.map((p) => p.reserved ?? 0)),
     };
@@ -183,7 +189,7 @@ export default function Stock() {
         <>
           <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="Materiais em estoque" value={formatBRL(totals.matValue)} hint="pelo custo médio" />
-            <Stat label="Produtos prontos" value={`${formatNum(totals.prodUnits, 0)} un`} hint={<>custo {formatBRL(totals.prodCost)} · venda {formatBRL(totals.prodSale)}{totals.reserved > 0 && <> · {totals.reserved} reservada(s)</>}</>} tone="gold" />
+            <Stat label="Produtos com saldo" value={`${totals.prodInStock} de ${data.products.length}`} hint={<>custo {formatBRL(totals.prodCost)} · venda {formatBRL(totals.prodSale)}{totals.reserved > 0 && <> · {totals.reserved} reservada(s)</>}</>} tone="gold" />
             <button className="h-full text-left [&>div]:h-full" onClick={() => { setStatus(status === 'baixo' ? '' : 'baixo'); }} title="Filtrar">
               <Stat label="Estoque baixo" value={low.length} hint={status === 'baixo' ? 'filtrando · toque para tirar' : 'toque para filtrar'} tone={low.length ? 'bad' : 'default'} />
             </button>
@@ -248,7 +254,7 @@ export default function Stock() {
                 <tbody>{view.products.map((p) => (
                   <tr key={p.id}>
                     <td><div className="flex items-center gap-3"><Thumb src={p.photo_url} className="size-12" /><div><div className="font-medium">{p.name}</div><div className="text-xs text-muted">{p.sku}{p.category ? ` · ${p.category.name}` : ''}</div></div></div></td>
-                    <td className="num">{Number(p.stock_qty) <= 0 ? <Badge tone="bad">zerado</Badge> : prodLow(p) && <Badge tone="warn">baixo</Badge>} {formatNum(p.stock_qty, 0)} un</td>
+                    <td className="num">{Number(p.stock_qty) <= 0 ? <Badge tone="bad">zerado</Badge> : prodLow(p) && <Badge tone="warn">baixo</Badge>} {formatQty(p.stock_qty, p.stock_unit)}</td>
                     <td className="num">{p.reserved ? <><span className="font-medium text-gold-700">{p.reserved}</span><div className="text-xs text-muted">{p.available} livre(s)</div></> : <span className="text-muted">—</span>}</td>
                     <td className="num">{formatBRL(Number(p.stock_qty) * Number(p.unit_cost))}</td>
                     <td className="num">{formatBRL(Number(p.stock_qty) * Number(p.sale_price))}</td>
@@ -278,7 +284,7 @@ export default function Stock() {
           </div>
           {movs.isLoading ? <Spinner /> : !movs.data?.data.length ? <Empty>{movQ ? 'Nenhuma movimentação para essa busca.' : 'Nenhuma movimentação.'}</Empty> : (<>
             <div className="overflow-x-auto"><table className="table">
-              <thead><tr><th>Data</th><th>Item</th><th>Tipo</th><th className="num">Quantidade</th><th className="num">Saldo após</th><th>Obs.</th></tr></thead>
+              <thead><tr><th>Data</th><th>Item</th><th>Tipo</th><th className="num">Quantidade</th><th className="num">Saldo após</th><th>Usuário</th><th>Justificativa</th></tr></thead>
               <tbody>{movs.data.data.map((mv) => {
                 const q = Number(mv.quantity);
                 return (
@@ -286,8 +292,9 @@ export default function Stock() {
                     <td className="whitespace-nowrap text-muted">{new Date(mv.created_at).toLocaleString('pt-BR')}</td>
                     <td><div className="flex items-center gap-2"><Thumb src={mv.item?.photo_url} className="size-9" /><span>{mv.item?.name ?? '—'} <span className="text-xs text-muted">{mv.item_type.endsWith('Material') ? 'material' : 'produto'}</span></span></div></td>
                     <td><Badge tone={mv.type === 'perda' ? 'bad' : mv.type === 'entrada' ? 'good' : 'neutral'}>{MOVEMENT_TYPES[mv.type]}</Badge></td>
-                    <td className={`num ${q < 0 ? 'text-red-700' : 'text-emerald-700'}`}>{q < 0 ? <ArrowDownCircle size={14} className="mr-1 inline" /> : <ArrowUpCircle size={14} className="mr-1 inline" />}{formatNum(q)}</td>
-                    <td className="num">{formatNum(mv.balance_after)}</td>
+                    <td className={`num whitespace-nowrap ${q < 0 ? 'text-red-700' : 'text-emerald-700'}`}>{q < 0 ? <ArrowDownCircle size={14} className="mr-1 inline" /> : <ArrowUpCircle size={14} className="mr-1 inline" />}{formatNum(q, 4)} {mv.unit}</td>
+                    <td className="num whitespace-nowrap">{formatNum(mv.balance_after, 4)} {mv.unit}</td>
+                    <td className="text-xs">{mv.responsible ?? '—'}</td>
                     <td className="text-xs text-muted">{mv.notes}</td>
                   </tr>
                 );

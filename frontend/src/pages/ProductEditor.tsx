@@ -12,12 +12,14 @@ import { FormField, PanelTitle, Thumb, WithIcon } from '../components/kit';
 import { StoreProductPanel, storeBody, storeFormFrom, type StoreForm } from '../components/StoreProductPanel';
 import { DraftNotice } from '../components/DraftNotice';
 import { loadDraft, useAutosave } from '../lib/draft';
+import { ProductStockPanel } from '../components/ProductStockPanel';
+import { allowsDecimals, formatQty, qtyProblem, STOCK_UNITS } from '../lib/stockUnits';
 
 type Comp = { key: string; material_id: string; quantity: string };
 type Form = {
   name: string; sku: string; category_id: string; description: string; type: 'montado' | 'revenda'; supplier_id: string;
   pricing_method: MetodoLucro; profit_rate: string; purchase_cost: string; additional_cost: string; manual: boolean; manual_price: string;
-  stock_min: string; notes: string; components: Comp[]; expense_ids: number[]; loja: StoreForm;
+  stock_min: string; stock_unit: string; initial_stock: string; notes: string; components: Comp[]; expense_ids: number[]; loja: StoreForm;
 };
 let k = 0;
 const newKey = () => `c${++k}`;
@@ -50,7 +52,7 @@ function ProduceModal({ product, onClose }: { product: Product; onClose: () => v
   return (
     <Modal open onClose={onClose} title={`Produzir ${product.name}`}>
       <div className="space-y-4">
-        <Field label="Quantidade a produzir"><NumInput value={qty} onChange={setQty} suffix="un" /></Field>
+        <Field label="Quantidade a produzir"><NumInput value={qty} onChange={setQty} suffix={product.stock_unit || 'UN'} /></Field>
         <div>
           <div className="label">Materiais que serão baixados do estoque</div>
           <table className="table">
@@ -124,7 +126,7 @@ export default function ProductEditor() {
     if (isNew && settings && expenses) {
       start({
         name: '', sku: '', category_id: '', description: '', type: 'montado', supplier_id: '', pricing_method: settings.default_method,
-        profit_rate: settings.default_rate, purchase_cost: '', additional_cost: '', manual: false, manual_price: '', stock_min: '', notes: '',
+        profit_rate: settings.default_rate, purchase_cost: '', additional_cost: '', manual: false, manual_price: '', stock_min: '', stock_unit: 'UN', initial_stock: '', notes: '',
         components: [{ key: newKey(), material_id: '', quantity: '1' }], expense_ids: expenses.filter((e) => e.is_default).map((e) => e.id), loja: storeFormFrom(null),
       });
     } else if (product && String(product.id) === id) {
@@ -132,7 +134,7 @@ export default function ProductEditor() {
         name: product.name, sku: product.sku, category_id: product.category_id?.toString() ?? '', description: product.description ?? '',
         type: product.type, supplier_id: product.supplier_id?.toString() ?? '', pricing_method: product.pricing_method, profit_rate: product.profit_rate,
         purchase_cost: product.purchase_cost, additional_cost: product.additional_cost, manual: product.manual_price !== null,
-        manual_price: product.manual_price ?? '', stock_min: product.stock_min, notes: product.notes ?? '',
+        manual_price: product.manual_price ?? '', stock_min: product.stock_min, stock_unit: product.stock_unit || 'UN', initial_stock: '', notes: product.notes ?? '',
         components: (product.components ?? []).map((c) => ({ key: newKey(), material_id: String(c.material_id), quantity: c.quantity })),
         expense_ids: (product.expenses ?? []).map((e) => e.id), loja: storeFormFrom(product),
       });
@@ -170,7 +172,8 @@ export default function ProductEditor() {
         name: f.name, sku: f.sku, category_id: f.category_id || null, description: f.description || null, type: f.type,
         supplier_id: f.supplier_id || null, pricing_method: f.pricing_method, profit_rate: f.profit_rate || 0,
         purchase_cost: f.type === 'revenda' ? f.purchase_cost || 0 : 0, additional_cost: f.additional_cost || 0,
-        manual_price: f.manual && f.manual_price !== '' ? f.manual_price : null, stock_min: f.stock_min || 0, notes: f.notes || null,
+        manual_price: f.manual && f.manual_price !== '' ? f.manual_price : null, stock_min: f.stock_min || 0, stock_unit: f.stock_unit || 'UN', notes: f.notes || null,
+        ...(isNew && f.initial_stock ? { initial_stock: f.initial_stock } : {}),
         components: f.type === 'montado' ? f.components.filter((c) => c.material_id).map((c) => ({ material_id: Number(c.material_id), quantity: c.quantity })) : [],
         expense_ids: f.expense_ids, ...storeBody(f.loja),
       };
@@ -180,7 +183,7 @@ export default function ProductEditor() {
     },
     onSuccess: (p) => {
       if (p) qc.setQueryData(['product', String(p.id)], p);
-      ['products', 'dashboard', 'price-table'].forEach((x) => qc.invalidateQueries({ queryKey: [x] }));
+      ['products', 'dashboard', 'price-table', 'stock', 'movements'].forEach((x) => qc.invalidateQueries({ queryKey: [x] }));
       qc.invalidateQueries({ queryKey: ['product', String(p?.id), 'history'] });
       if (photo) qc.invalidateQueries({ queryKey: ['product', String(p?.id)] });
       autosave.clear();
@@ -207,7 +210,7 @@ export default function ProductEditor() {
   return (
     <>
       <PageHeader title={isNew ? 'Montar produto' : f.name || 'Produto'}
-        subtitle={isNew ? 'Monte sua semijoia, adicione os materiais e calcule o custo e o preço de venda' : `${f.sku} · estoque ${formatNum(product?.stock_qty, 0)} un`} />
+        subtitle={isNew ? 'Monte sua semijoia, adicione os materiais e calcule o custo e o preço de venda' : `${f.sku} · estoque ${formatQty(product?.stock_qty, product?.stock_unit)}`} />
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
         <Link to="/produtos" className="inline-flex items-center gap-1 text-sm text-muted hover:text-gold-700"><ArrowLeft size={14} /> Produtos</Link>
         {!isNew && f.type === 'montado' && (product?.components?.length ?? 0) > 0 && (
@@ -256,8 +259,19 @@ export default function ProductEditor() {
                     <option value="revenda">Revenda (comprado pronto)</option>
                   </Select>
                 </FormField>
-                <FormField label="Estoque mínimo (un)">
-                  <NumInput value={f.stock_min} onChange={(v) => set('stock_min', v)} />
+                <FormField label="Unidade de medida" required error={fieldError(err, 'stock_unit')}
+                  hint={allowsDecimals(f.stock_unit) ? 'Aceita quantidades decimais' : 'Quantidades inteiras'}>
+                  <Select value={f.stock_unit} onChange={(e) => set('stock_unit', e.target.value)} required>
+                    {Object.entries(STOCK_UNITS).map(([c, l]) => <option key={c} value={c}>{l} ({c})</option>)}
+                  </Select>
+                </FormField>
+                {isNew && (
+                  <FormField label="Quantidade atual" optional error={qtyProblem(f.stock_unit, f.initial_stock) ?? fieldError(err, 'initial_stock')} hint="Entra no estoque como movimentação">
+                    <NumInput value={f.initial_stock} onChange={(v) => set('initial_stock', v)} suffix={f.stock_unit} />
+                  </FormField>
+                )}
+                <FormField label="Estoque mínimo" error={qtyProblem(f.stock_unit, f.stock_min) ?? fieldError(err, 'stock_min')}>
+                  <NumInput value={f.stock_min} onChange={(v) => set('stock_min', v)} suffix={f.stock_unit} />
                 </FormField>
                 {f.type === 'revenda' && (<>
                   <FormField label="Custo de compra por unidade" required error={fieldError(err, 'purchase_cost')}>
@@ -273,6 +287,9 @@ export default function ProductEditor() {
               </div>
             </div>
           </section>
+
+          {/* Estoque */}
+          {!isNew && product && <ProductStockPanel product={product} unitChanged={f.stock_unit !== (product.stock_unit || 'UN')} />}
 
           {/* Componentes */}
           {f.type === 'montado' && (

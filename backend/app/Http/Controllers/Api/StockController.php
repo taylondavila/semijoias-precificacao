@@ -25,7 +25,10 @@ class StockController extends Controller
 
     public function movements(Request $request)
     {
-        $q = StockMovement::with('item:id,name,sku,photo_path')->latest('id');
+        $q = StockMovement::with(['item' => fn ($m) => $m->constrain([
+            Product::class => fn ($p) => $p->select('id', 'name', 'sku', 'photo_path', 'stock_unit'),
+            Material::class => fn ($p) => $p->select('id', 'name', 'sku', 'photo_path', 'calc_type', 'unit_id')->with('unit:id,abbreviation'),
+        ])])->latest('id');
         if ($t = $request->query('item_type')) {
             $q->where('item_type', self::TYPES[$t] ?? '-');
         }
@@ -48,7 +51,15 @@ class StockController extends Controller
             $q->whereDate('created_at', '<=', $to);
         }
 
-        return $q->paginate(min((int) $request->query('per_page', 50), 200));
+        $page = $q->paginate(min((int) $request->query('per_page', 50), 200));
+        // Unidade do item junto da quantidade (produto: UN, KG...; material: un, cm...).
+        $page->getCollection()->each(fn (StockMovement $mv) => $mv->setAttribute('unit', match (true) {
+            $mv->item instanceof Product => $mv->item->stock_unit,
+            $mv->item instanceof Material => $mv->item->consumption_unit,
+            default => null,
+        }));
+
+        return $page;
     }
 
     public function store(Request $request)
@@ -59,9 +70,10 @@ class StockController extends Controller
             'type' => ['required', Rule::in(['entrada', 'saida', 'perda', 'ajuste'])],
             'quantity' => ['required', 'numeric', 'min:0'],
             'unit_cost' => ['nullable', 'numeric', 'min:0'],
-            'notes' => ['nullable', 'string', 'max:1000'],
+            // Justificativa obrigatória para tirar ou corrigir estoque à mão.
+            'notes' => ['nullable', 'required_unless:type,entrada', 'string', 'max:1000'],
             'add_expense' => ['boolean'],
-        ]);
+        ], ['notes.required_unless' => 'Informe a justificativa da movimentação.']);
         $item = (self::TYPES[$data['item_type']])::findOrFail($data['item_id']);
 
         return DB::transaction(function () use ($data, $item) {

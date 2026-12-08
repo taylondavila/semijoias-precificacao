@@ -16,7 +16,7 @@ class Product extends Model
 
     protected $fillable = [
         'name', 'sku', 'category_id', 'description', 'type', 'supplier_id', 'pricing_method', 'profit_rate',
-        'purchase_cost', 'additional_cost', 'manual_price', 'stock_min', 'notes',
+        'purchase_cost', 'additional_cost', 'manual_price', 'stock_min', 'stock_unit', 'notes',
         // Loja virtual
         'slug', 'store_active', 'featured', 'promo_price', 'promo_starts_at', 'promo_ends_at', 'material_finish',
         'dimensions', 'weight_grams', 'warranty', 'allow_preorder', 'seo_title', 'seo_description',

@@ -33,7 +33,7 @@ export interface Product {
   id: number; name: string; sku: string; category_id: number | null; category?: Category | null; description?: string | null;
   type: 'montado' | 'revenda'; supplier_id: number | null; photo_url: string | null; pricing_method: MetodoLucro; profit_rate: Dec;
   purchase_cost: Dec; additional_cost: Dec; manual_price: Dec | null; material_cost: Dec; unit_cost: Dec; sale_price: Dec;
-  unit_profit: Dec; real_margin: Dec | null; pricing_error: string | null; stock_qty: Dec; stock_min: Dec; notes?: string | null;
+  unit_profit: Dec; real_margin: Dec | null; pricing_error: string | null; stock_qty: Dec; stock_min: Dec; stock_unit: string; notes?: string | null;
   components?: Component[]; expenses?: Expense[]; pricing?: PricingResult | null; components_count?: number;
   // Loja virtual
   slug?: string | null; store_active?: boolean; featured?: boolean; allow_preorder?: boolean; promo_price?: Dec | null;
@@ -77,6 +77,7 @@ export interface StoreVisibility { visible: boolean; issues: string[]; notes: st
 export interface StockMovement {
   id: number; item_type: string; item_id: number; item?: { id: number; name: string; sku?: string; photo_url?: string | null } | null; type: string;
   quantity: Dec; unit_cost: Dec; balance_after: Dec; notes: string | null; created_at: string;
+  /** Unidade do item (produto: UN, KG...; material: un, cm...). */ unit?: string | null; responsible?: string | null;
 }
 
 export interface Paginated<T> { data: T[]; total: number; current_page: number; last_page: number }

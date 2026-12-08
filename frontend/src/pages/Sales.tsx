@@ -61,7 +61,7 @@ function SaleBadge({ s }: { s: Sale }) {
 // ---------------------------------------------------------------- Nova venda
 
 /** Peça para a tela de nova venda (saldo, reservas da loja e se dá para produzir na hora). */
-interface CatalogItem { id: number; name: string; sku: string; type: string; photo_url: string | null; sale_price: string; stock_qty: string; reserved: number; producible: boolean }
+interface CatalogItem { id: number; name: string; sku: string; type: string; photo_url: string | null; sale_price: string; stock_qty: string; stock_unit?: string; reserved: number; producible: boolean }
 const free = (p: CatalogItem) => Math.max(0, Math.floor(Number(p.stock_qty)));
 
 interface Line { key: number; product?: CatalogItem; name: string; quantity: number; unit_price: string; unit_cost: string }
@@ -94,7 +94,7 @@ function ProductPicker({ onPick }: { onPick: (p: CatalogItem) => void }) {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{p.name}</span>
                       <span className="block text-xs text-muted">
-                        {p.sku} · {stock ? `${stock} em estoque` : <span className="text-amber-700">sem estoque</span>}
+                        {p.sku} · {stock ? `${stock} ${p.stock_unit ?? 'UN'} em estoque` : <span className="text-amber-700">sem estoque</span>}
                         {p.reserved > 0 && <span className="text-amber-700"> · {p.reserved} reservada{p.reserved > 1 ? 's' : ''} na loja</span>}
                       </span>
                     </span>
@@ -179,7 +179,7 @@ function NewSaleModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
                         {l.product ? (
                           <>
                             <div className="truncate font-medium">{l.product.name}</div>
-                            <div className="text-xs text-muted">{l.product.sku} · {stock} em estoque</div>
+                            <div className="text-xs text-muted">{l.product.sku} · {stock} {l.product.stock_unit ?? 'UN'} em estoque</div>
                           </>
                         ) : (
                           <Input placeholder="Nome da peça" value={l.name} onChange={(e) => update(l.key, { name: e.target.value })} required className="py-1.5" />
@@ -217,7 +217,7 @@ function NewSaleModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
                         <AlertTriangle size={13} className="mt-px shrink-0" />
                         {l.product?.producible
                           ? `${stock ? `Só ${stock} pronta${stock > 1 ? 's' : ''}: ` : 'Sem peça pronta: '}${l.quantity - stock} será${l.quantity - stock > 1 ? 'ão' : ''} produzida${l.quantity - stock > 1 ? 's' : ''} na hora, baixando os materiais da montagem (se faltar material, baixa só o que estiver pronto).`
-                          : stock ? `Só ${stock} no estoque: a venda baixa ${stock} e o resto fica sem baixa.` : 'Sem estoque cadastrado: a venda é registrada sem baixar o estoque.'}
+                          : stock ? `Só ${stock} ${l.product?.stock_unit ?? 'UN'} no estoque: a venda baixa ${stock} e o resto fica sem baixa.` : 'Sem estoque cadastrado: a venda é registrada sem baixar o estoque.'}
                       </div>
                     )}
                     {stock !== null && reserved > 0 && l.quantity > stock - reserved && l.quantity <= stock && (
