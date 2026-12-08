@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\FinanceEntry;
+use App\Models\Product;
 use App\Models\Sale;
 use App\Services\Sales\InPersonSales;
+use App\Services\Store\Reservations;
 use App\Support\Pricing;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -68,6 +70,23 @@ class SaleController extends Controller
         }
 
         return $q;
+    }
+
+    /**
+     * Peças para a tela de nova venda: saldo, quanto está reservado por pedidos
+     * da loja aguardando pagamento e se dá para produzir na hora (montada com composição).
+     */
+    public function catalog(Reservations $reservations)
+    {
+        $products = Product::withCount('components')->orderBy('name')
+            ->get(['id', 'name', 'sku', 'type', 'photo_path', 'sale_price', 'unit_cost', 'stock_qty']);
+        $reserved = $reservations->for($products->pluck('id'));
+
+        return $products->map(fn ($p) => [
+            'id' => $p->id, 'name' => $p->name, 'sku' => $p->sku, 'type' => $p->type, 'photo_url' => $p->photo_url,
+            'sale_price' => $p->sale_price, 'stock_qty' => $p->stock_qty, 'reserved' => $reserved[$p->id] ?? 0,
+            'producible' => $p->type === 'montado' && $p->components_count > 0,
+        ]);
     }
 
     public function store(Request $request)

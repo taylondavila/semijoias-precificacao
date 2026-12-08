@@ -78,16 +78,28 @@ class InPersonSales
             foreach ($lines as $l) {
                 $p = $l['product'];
                 $taken = 0;
+                $produced = 0;
                 if ($p) {
+                    $available = $this->available($p);
+                    // Peça montada sem estoque suficiente: produz o que falta na hora (baixa os materiais da composição).
+                    if ($available < $l['quantity'] && $this->producible($p)) {
+                        $missing = $l['quantity'] - $available;
+                        try {
+                            $this->stock->produce($p, $missing, false, "Produzida na venda presencial {$sale->code}");
+                            $produced = $missing;
+                        } catch (ValidationException) {
+                            // Faltam materiais: vende só o que havia pronto (a tela avisa antes).
+                        }
+                        $available = $this->available($p);
+                    }
                     // Baixa o que houver em estoque (a venda nunca deixa o saldo negativo).
-                    $available = max(0, (int) floor((float) Product::whereKey($p->id)->lockForUpdate()->value('stock_qty')));
                     $taken = min($l['quantity'], $available);
                     if ($taken > 0) {
                         $this->stock->move($p, 'saida', $taken, null, "Venda presencial {$sale->code}");
                     }
                     Product::whereKey($p->id)->increment('sold_count', $l['quantity']);
                 }
-                SaleItem::create([...array_diff_key($l, ['product' => 1]), 'sale_id' => $sale->id, 'product_id' => $p?->id, 'stock_deducted_qty' => $taken]);
+                SaleItem::create([...array_diff_key($l, ['product' => 1]), 'sale_id' => $sale->id, 'product_id' => $p?->id, 'stock_deducted_qty' => $taken, 'produced_qty' => $produced]);
             }
 
             if ($total->isPositive()) {
@@ -96,6 +108,16 @@ class InPersonSales
 
             return $sale->load('items', 'entries');
         });
+    }
+
+    private function available(Product $p): int
+    {
+        return max(0, (int) floor((float) Product::whereKey($p->id)->lockForUpdate()->value('stock_qty')));
+    }
+
+    private function producible(Product $p): bool
+    {
+        return $p->type === 'montado' && $p->components()->exists();
     }
 
     /** Receita no Financeiro: uma recebida, ou N parcelas em aberto (a diferença de centavos fica na 1ª). */
