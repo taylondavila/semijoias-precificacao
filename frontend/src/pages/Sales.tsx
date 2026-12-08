@@ -4,7 +4,7 @@ import {
   AlertTriangle, Ban, Check, ChevronLeft, ChevronRight, Coins, HandCoins, MapPin, Minus, Package, Plus, Receipt, Search, Trash2, TrendingUp, Wallet, X,
 } from 'lucide-react';
 import { api, qs } from '../lib/api';
-import type { Paginated, Product } from '../lib/types';
+import type { Paginated } from '../lib/types';
 import { D, formatBRL, round2 } from '../lib/pricing';
 import { Badge, Empty, ErrorBox, Field, Input, Modal, NumInput, PageHeader, Select, Spinner, fieldError } from '../components/ui';
 import { Kpi, PanelTitle, Thumb } from '../components/kit';
@@ -12,7 +12,7 @@ import { Kpi, PanelTitle, Thumb } from '../components/kit';
 // ---------------------------------------------------------------- Tipos
 
 interface SaleEntry { id: number; amount: string; due_date: string; paid_at: string | null; installment: number | null; installments: number | null; status: 'pago' | 'aberto' | 'atrasado' }
-interface SaleItem { id: number; product_id: number | null; name: string; sku: string | null; quantity: number; unit_price: string; unit_cost: string; total: string; stock_deducted_qty: number; photo_url?: string | null }
+interface SaleItem { id: number; product_id: number | null; name: string; sku: string | null; quantity: number; unit_price: string; unit_cost: string; total: string; stock_deducted_qty: number; produced_qty?: number; photo_url?: string | null }
 export interface Sale {
   id: number; number: number; code: string; sold_at: string; status: 'concluida' | 'cancelada'; customer_name: string | null; customer_phone: string | null;
   place: string | null; subtotal: string; discount: string; total: string; cost_total: string; payment_method: string; payment_status: 'recebido' | 'a_receber';
@@ -60,11 +60,15 @@ function SaleBadge({ s }: { s: Sale }) {
 
 // ---------------------------------------------------------------- Nova venda
 
-interface Line { key: number; product?: Product; name: string; quantity: number; unit_price: string; unit_cost: string }
+/** Peça para a tela de nova venda (saldo, reservas da loja e se dá para produzir na hora). */
+interface CatalogItem { id: number; name: string; sku: string; type: string; photo_url: string | null; sale_price: string; stock_qty: string; reserved: number; producible: boolean }
+const free = (p: CatalogItem) => Math.max(0, Math.floor(Number(p.stock_qty)));
 
-function ProductPicker({ onPick }: { onPick: (p: Product) => void }) {
+interface Line { key: number; product?: CatalogItem; name: string; quantity: number; unit_price: string; unit_cost: string }
+
+function ProductPicker({ onPick }: { onPick: (p: CatalogItem) => void }) {
   const [search, setSearch] = useState('');
-  const { data, isLoading } = useQuery({ queryKey: ['products', 'venda'], queryFn: () => api.get<Product[]>('/products') });
+  const { data, isLoading } = useQuery({ queryKey: ['products', 'venda'], queryFn: () => api.get<CatalogItem[]>('/sales/catalog') });
   const list = useMemo(() => {
     const s = search.trim().toLowerCase();
     const all = data ?? [];
@@ -82,14 +86,17 @@ function ProductPicker({ onPick }: { onPick: (p: Product) => void }) {
         {isLoading ? <Spinner /> : !list.length ? <div className="p-4 text-center text-sm text-muted">Nenhuma peça encontrada.</div> : (
           <ul className="divide-y divide-sand-100">
             {list.map((p) => {
-              const stock = Math.max(0, Math.floor(Number(p.stock_qty)));
+              const stock = free(p);
               return (
                 <li key={p.id}>
                   <button type="button" onClick={() => onPick(p)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-sand-50">
                     <Thumb src={p.photo_url} className="size-10" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{p.name}</span>
-                      <span className="block text-xs text-muted">{p.sku} · {stock ? `${stock} em estoque` : <span className="text-amber-700">sem estoque</span>}</span>
+                      <span className="block text-xs text-muted">
+                        {p.sku} · {stock ? `${stock} em estoque` : <span className="text-amber-700">sem estoque</span>}
+                        {p.reserved > 0 && <span className="text-amber-700"> · {p.reserved} reservada{p.reserved > 1 ? 's' : ''} na loja</span>}
+                      </span>
                     </span>
                     <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatBRL(p.sale_price)}</span>
                     <Plus size={16} className="shrink-0 text-gold-600" />
@@ -114,7 +121,7 @@ function NewSaleModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
   });
   const set = (p: Partial<typeof f>) => setF((o) => ({ ...o, ...p }));
 
-  const addProduct = (p: Product) => {
+  const addProduct = (p: CatalogItem) => {
     const existing = lines.find((l) => l.product?.id === p.id);
     if (existing) return setLines(lines.map((l) => (l === existing ? { ...l, quantity: l.quantity + 1 } : l)));
     setLines([...lines, { key: seq, product: p, name: p.name, quantity: 1, unit_price: String(p.sale_price ?? '0'), unit_cost: '' }]);
@@ -129,7 +136,7 @@ function NewSaleModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
   const total = round2(subtotal.minus(discount));
   const later = f.payment_status === 'a_receber';
   const n = Math.max(1, Number(f.installments) || 1);
-  const shortages = lines.filter((l) => l.product && l.quantity > Math.max(0, Math.floor(Number(l.product.stock_qty))));
+  const shortages = lines.filter((l) => l.product && !l.product.producible && l.quantity > free(l.product));
 
   const save = useMutation({
     mutationFn: () => api.post<Sale>('/sales', {
@@ -162,7 +169,8 @@ function NewSaleModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
           ) : (
             <ul className="space-y-2">
               {lines.map((l) => {
-                const stock = l.product ? Math.max(0, Math.floor(Number(l.product.stock_qty))) : null;
+                const stock = l.product ? free(l.product) : null;
+                const reserved = l.product?.reserved ?? 0;
                 return (
                   <li key={l.key} className="rounded-xl border border-sand-100 bg-white/70 p-3">
                     <div className="flex items-start gap-3">
@@ -205,8 +213,17 @@ function NewSaleModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
                       </div>
                     </div>
                     {stock !== null && l.quantity > stock && (
-                      <div className="mt-2 flex items-center gap-1.5 text-xs text-amber-800">
-                        <AlertTriangle size={13} /> {stock ? `Só ${stock} no estoque: a venda baixa ${stock} e o resto fica sem baixa.` : 'Sem estoque cadastrado: a venda é registrada sem baixar o estoque.'}
+                      <div className="mt-2 flex items-start gap-1.5 text-xs text-amber-800">
+                        <AlertTriangle size={13} className="mt-px shrink-0" />
+                        {l.product?.producible
+                          ? `${stock ? `Só ${stock} pronta${stock > 1 ? 's' : ''}: ` : 'Sem peça pronta: '}${l.quantity - stock} será${l.quantity - stock > 1 ? 'ão' : ''} produzida${l.quantity - stock > 1 ? 's' : ''} na hora, baixando os materiais da montagem (se faltar material, baixa só o que estiver pronto).`
+                          : stock ? `Só ${stock} no estoque: a venda baixa ${stock} e o resto fica sem baixa.` : 'Sem estoque cadastrado: a venda é registrada sem baixar o estoque.'}
+                      </div>
+                    )}
+                    {stock !== null && reserved > 0 && l.quantity > stock - reserved && l.quantity <= stock && (
+                      <div className="mt-2 flex items-start gap-1.5 text-xs text-amber-800">
+                        <AlertTriangle size={13} className="mt-px shrink-0" />
+                        {reserved} {reserved > 1 ? 'peças estão reservadas' : 'peça está reservada'} para pedido da loja aguardando pagamento. Se vender aqui, o pedido online pode ficar sem peça.
                       </div>
                     )}
                   </li>
@@ -274,7 +291,7 @@ function NewSaleModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
             <Input value={f.notes} onChange={(e) => set({ notes: e.target.value })} />
           </Field>
 
-          {shortages.length > 0 && <p className="text-xs text-muted">Peças sem estoque suficiente são vendidas mesmo assim; só a quantidade disponível sai do estoque.</p>}
+          {shortages.length > 0 && <p className="text-xs text-muted">Peças sem estoque suficiente são vendidas mesmo assim; só a quantidade disponível sai do estoque. Dê entrada no Estoque para registrar as que faltam.</p>}
           {save.error && <ErrorBox error={save.error} />}
           <div className="flex justify-end gap-2">
             <button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button>
@@ -325,6 +342,7 @@ function SaleModal({ id, onClose }: { id: number; onClose: () => void }) {
                     <div className="text-xs text-muted">
                       {i.quantity} × {formatBRL(i.unit_price)}{i.sku && <> · {i.sku}</>}
                       {i.product_id && s.status === 'concluida' && i.stock_deducted_qty < i.quantity && <> · {i.stock_deducted_qty ? `${i.stock_deducted_qty} baixada(s) do estoque` : 'sem baixa no estoque'}</>}
+                      {!!i.produced_qty && s.status === 'concluida' && <> · {i.produced_qty} produzida(s) na hora</>}
                       {!i.product_id && <> · sem cadastro</>}
                     </div>
                   </div>

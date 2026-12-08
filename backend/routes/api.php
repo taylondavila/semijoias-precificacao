@@ -107,6 +107,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     Route::get('/sales', [Api\SaleController::class, 'index']);
+    Route::get('/sales/catalog', [Api\SaleController::class, 'catalog']);
     Route::post('/sales', [Api\SaleController::class, 'store']);
     Route::get('/sales/{id}', [Api\SaleController::class, 'show'])->whereNumber('id');
     Route::post('/sales/{id}/cancel', [Api\SaleController::class, 'cancel'])->whereNumber('id');
