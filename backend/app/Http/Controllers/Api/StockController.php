@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\Production;
 use App\Models\StockMovement;
 use App\Services\StockService;
+use App\Services\Store\Reservations;
 use App\Support\Pricing;
 use Brick\Math\RoundingMode;
 use Illuminate\Http\Request;
@@ -33,6 +34,12 @@ class StockController extends Controller
         }
         if ($type = $request->query('type')) {
             $q->where('type', $type);
+        }
+        // Busca pelo nome ou código (SKU) da peça/material movimentado.
+        if ($s = trim((string) $request->query('search'))) {
+            $like = '%'.mb_strtolower($s).'%';
+            $q->whereHasMorph('item', array_values(self::TYPES), fn ($w) => $w
+                ->whereRaw('LOWER(name) LIKE ?', [$like])->orWhereRaw('LOWER(sku) LIKE ?', [$like]));
         }
         if ($from = $request->query('from')) {
             $q->whereDate('created_at', '>=', $from);
@@ -102,11 +109,23 @@ class StockController extends Controller
         ];
     }
 
-    public function overview()
+    /**
+     * Saldos de materiais e produtos. Cada produto traz também quanto está
+     * reservado por pedidos da loja aguardando pagamento e o disponível.
+     */
+    public function overview(Reservations $reservations)
     {
+        $products = Product::with('category:id,name')->orderBy('name')->get();
+        $reserved = $reservations->for($products->pluck('id'));
+        $products->each(function (Product $p) use ($reserved) {
+            $r = $reserved[$p->id] ?? 0;
+            $p->setAttribute('reserved', $r);
+            $p->setAttribute('available', max(0, (int) floor((float) $p->stock_qty) - $r));
+        });
+
         return [
             'materials' => Material::with('unit:id,abbreviation', 'category:id,name')->orderBy('name')->get(),
-            'products' => Product::with('category:id,name')->orderBy('name')->get(),
+            'products' => $products,
         ];
     }
 }
