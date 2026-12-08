@@ -98,6 +98,27 @@ class StockConsistencyTest extends TestCase
         $this->assertLedger();
     }
 
+    public function test_tela_de_estoque_mostra_reservas_e_busca_movimentacoes(): void
+    {
+        $m = $this->postJson('/api/materials', ['name' => 'Pérola', 'sku' => 'PER', 'calc_type' => 'unidade', 'unit_cost_input' => 1, 'quantity_purchased' => 20, 'add_to_stock' => true])->assertCreated()->json();
+        $p = $this->postJson('/api/products', [
+            'name' => 'Colar Pérola', 'sku' => 'COL-PER', 'type' => 'montado', 'pricing_method' => 'markup', 'profit_rate' => 100, 'store_active' => true,
+            'expense_ids' => [], 'components' => [['material_id' => $m['id'], 'quantity' => 2]],
+        ])->assertCreated()->json();
+        $this->postJson('/api/productions', ['product_id' => $p['id'], 'quantity' => 3])->assertCreated();
+        $this->storeOrder($p['id'], 2);
+
+        $row = collect($this->getJson('/api/stock')->assertOk()->json('products'))->firstWhere('id', $p['id']);
+        $this->assertSame(2, $row['reserved']);
+        $this->assertSame(1, $row['available']);
+
+        // Busca no histórico por nome (sem diferenciar maiúsculas) ou código.
+        $this->assertGreaterThan(0, $this->getJson('/api/stock/movements?search=colar')->assertOk()->json('total'));
+        $this->assertSame(0, collect($this->getJson('/api/stock/movements?search=col-per')->json('data'))
+            ->reject(fn ($mv) => $mv['item']['id'] === $p['id'] && str_ends_with($mv['item_type'], 'Product'))->count());
+        $this->assertSame(0, $this->getJson('/api/stock/movements?search=inexistente')->json('total'));
+    }
+
     public function test_peca_montada_sem_estoque_e_produzida_na_venda(): void
     {
         $m = $this->postJson('/api/materials', ['name' => 'Pingente', 'sku' => 'PIN', 'calc_type' => 'unidade', 'unit_cost_input' => 2, 'quantity_purchased' => 5, 'add_to_stock' => true])->assertCreated()->json();
