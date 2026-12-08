@@ -14,7 +14,7 @@ const REPORTS: Record<string, string> = {
 
 type Col = { key: string; label: string; fmt?: 'brl' | 'pct' | 'num' | 'date' };
 const fmt = (v: unknown, f?: Col['fmt']) =>
-  v === null || v === undefined || v === '' ? '—' : f === 'brl' ? formatBRL(v as string) : f === 'pct' ? formatPct(v as string) : f === 'num' ? formatNum(v as string) : f === 'date' ? new Date(v as string).toLocaleString('pt-BR') : String(v);
+  v === null || v === undefined || v === '' ? '—' : f === 'brl' ? formatBRL(v as string) : f === 'pct' ? formatPct(v as string) : f === 'num' ? formatNum(v as string, 4) : f === 'date' ? new Date(v as string).toLocaleString('pt-BR') : String(v);
 
 function Table({ cols, rows }: { cols: Col[]; rows: Record<string, unknown>[] }) {
   if (!rows.length) return <Empty>Nenhum dado para os filtros escolhidos.</Empty>;
@@ -39,7 +39,7 @@ const productCols: Record<string, Col[]> = {
   base: [{ key: 'name', label: 'Produto' }, { key: 'sku', label: 'SKU' }, { key: 'category', label: 'Categoria' }],
   custo: [{ key: 'material_cost', label: 'Materiais', fmt: 'brl' }, { key: 'unit_cost', label: 'Custo unitário', fmt: 'brl' }, { key: 'sale_price', label: 'Preço', fmt: 'brl' }],
   preco: [{ key: 'unit_cost', label: 'Custo', fmt: 'brl' }, { key: 'sale_price', label: 'Preço de venda', fmt: 'brl' }, { key: 'real_margin', label: 'Margem', fmt: 'pct' }],
-  lucro: [{ key: 'unit_profit', label: 'Lucro/un', fmt: 'brl' }, { key: 'stock_qty', label: 'Estoque', fmt: 'num' }, { key: 'potential_profit', label: 'Lucro potencial', fmt: 'brl' }],
+  lucro: [{ key: 'unit_profit', label: 'Lucro/un', fmt: 'brl' }, { key: 'stock_qty', label: 'Estoque', fmt: 'num' }, { key: 'unit', label: 'Un.' }, { key: 'potential_profit', label: 'Lucro potencial', fmt: 'brl' }],
   rentaveis: [{ key: 'sale_price', label: 'Preço', fmt: 'brl' }, { key: 'unit_profit', label: 'Lucro/un', fmt: 'brl' }, { key: 'real_margin', label: 'Margem', fmt: 'pct' }],
   margem_baixa: [{ key: 'unit_cost', label: 'Custo', fmt: 'brl' }, { key: 'sale_price', label: 'Preço', fmt: 'brl' }, { key: 'real_margin', label: 'Margem', fmt: 'pct' }],
 };
@@ -61,7 +61,7 @@ export default function Reports() {
     ];
     if (type === 'estoque') sections = [
       { title: 'Materiais', cols: [{ key: 'name', label: 'Material' }, { key: 'sku', label: 'SKU' }, { key: 'stock_qty', label: 'Saldo', fmt: 'num' }, { key: 'unit', label: 'Un.' }, { key: 'average_cost', label: 'Custo médio', fmt: 'brl' }, { key: 'value', label: 'Valor', fmt: 'brl' }], rows: data.materials },
-      { title: 'Produtos', cols: [{ key: 'name', label: 'Produto' }, { key: 'sku', label: 'SKU' }, { key: 'stock_qty', label: 'Saldo', fmt: 'num' }, { key: 'cost_value', label: 'Valor de custo', fmt: 'brl' }, { key: 'sale_value', label: 'Valor de venda', fmt: 'brl' }], rows: data.products },
+      { title: 'Produtos', cols: [{ key: 'name', label: 'Produto' }, { key: 'sku', label: 'SKU' }, { key: 'stock_qty', label: 'Saldo', fmt: 'num' }, { key: 'unit', label: 'Un.' }, { key: 'cost_value', label: 'Valor de custo', fmt: 'brl' }, { key: 'sale_value', label: 'Valor de venda', fmt: 'brl' }], rows: data.products },
     ];
     if (type === 'historico') sections = [{ cols: [{ key: 'created_at', label: 'Data', fmt: 'date' }, { key: 'item', label: 'Item' }, { key: 'item_kind', label: 'Tipo' }, { key: 'reason', label: 'Motivo' }, { key: 'old_cost', label: 'Custo ant.', fmt: 'brl' }, { key: 'new_cost', label: 'Custo novo', fmt: 'brl' }, { key: 'old_price', label: 'Preço ant.', fmt: 'brl' }, { key: 'new_price', label: 'Preço novo', fmt: 'brl' }], rows: data.rows }];
   }

@@ -10,6 +10,8 @@ use App\Models\Setting;
 use App\Services\ProductPricer;
 use App\Services\StockService;
 use App\Support\Pricing;
+use App\Support\StockUnit;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -50,6 +52,7 @@ class ProductController extends Controller
             'additional_cost' => ['nullable', 'numeric', 'min:0'],
             'manual_price' => ['nullable', 'numeric', 'min:0'],
             'stock_min' => ['nullable', 'numeric', 'min:0'],
+            'stock_unit' => ['sometimes', 'required', Rule::in(StockUnit::codes())],
             'notes' => ['nullable', 'string', 'max:2000'],
             'components' => ['array'],
             'components.*.material_id' => ['required', Owned::exists('materials')],
@@ -80,9 +83,25 @@ class ProductController extends Controller
         Pricing::price(0.01, $data['pricing_method'], $data['profit_rate'], $expenses, 0, 1, $data['manual_price'] ?? null);
     }
 
+    /** Mínimo e saldo inicial precisam combinar com a unidade (sem arredondar). */
+    private function checkUnit(array $data, ?Product $product = null): void
+    {
+        $unit = $data['stock_unit'] ?? $product?->stock_unit ?? StockUnit::DEFAULT;
+        StockUnit::check($unit, $data['stock_min'] ?? 0, 'stock_min');
+        if (array_key_exists('initial_stock', $data)) {
+            StockUnit::check($unit, $data['initial_stock'] ?? 0, 'initial_stock');
+        }
+        // Trocar para uma unidade inteira com saldo fracionado deixaria o saldo incoerente.
+        if ($product && StockUnit::problem($unit, $product->stock_qty)) {
+            throw ValidationException::withMessages(['stock_unit' => 'O saldo atual ('.rtrim(rtrim((string) $product->stock_qty, '0'), '.')." {$product->stock_unit}) tem fração e {$unit} só aceita quantidades inteiras. Ajuste o saldo antes de trocar a unidade."]);
+        }
+    }
+
     public function store(Request $request)
     {
-        $data = Owned::zeroIfNull($request->validate($this->rules($request)), ['stock_min', 'purchase_cost', 'additional_cost']);
+        $rules = $this->rules($request) + ['initial_stock' => ['nullable', 'numeric', 'min:0', 'max:9999999999']];
+        $data = Owned::zeroIfNull($request->validate($rules), ['stock_min', 'purchase_cost', 'additional_cost']);
+        $this->checkUnit($data);
         $settings = Setting::current();
         $data['pricing_method'] ??= $settings->default_method;
         $data['profit_rate'] ??= $settings->default_rate;
@@ -92,9 +111,13 @@ class ProductController extends Controller
         $this->validateMargin($data, $request);
 
         $product = DB::transaction(function () use ($data) {
-            $p = Product::create(collect($data)->except(['components', 'expense_ids'])->all());
+            $p = Product::create(collect($data)->except(['components', 'expense_ids', 'initial_stock'])->all());
             $this->syncRelations($p, $data);
             $this->pricer->refresh($p, 'Cadastro');
+            // Quantidade informada no cadastro entra como movimentação, para ficar no histórico.
+            if (Pricing::d($data['initial_stock'] ?? 0)->isPositive()) {
+                app(StockService::class)->move($p->refresh(), 'entrada', $data['initial_stock'], null, 'Estoque inicial do cadastro');
+            }
 
             return $p;
         });
@@ -110,6 +133,7 @@ class ProductController extends Controller
     public function update(Request $request, Product $product)
     {
         $data = Owned::zeroIfNull($request->validate($this->rules($request, $product->id)), ['stock_min', 'purchase_cost', 'additional_cost']);
+        $this->checkUnit($data, $product);
         $data['pricing_method'] ??= $product->pricing_method;
         $data['profit_rate'] ??= $product->profit_rate;
         if (! array_key_exists('expense_ids', $data)) {

@@ -79,12 +79,12 @@ class SaleController extends Controller
     public function catalog(Reservations $reservations)
     {
         $products = Product::withCount('components')->orderBy('name')
-            ->get(['id', 'name', 'sku', 'type', 'photo_path', 'sale_price', 'unit_cost', 'stock_qty']);
+            ->get(['id', 'name', 'sku', 'type', 'photo_path', 'sale_price', 'unit_cost', 'stock_qty', 'stock_unit']);
         $reserved = $reservations->for($products->pluck('id'));
 
         return $products->map(fn ($p) => [
             'id' => $p->id, 'name' => $p->name, 'sku' => $p->sku, 'type' => $p->type, 'photo_url' => $p->photo_url,
-            'sale_price' => $p->sale_price, 'stock_qty' => $p->stock_qty, 'reserved' => $reserved[$p->id] ?? 0,
+            'sale_price' => $p->sale_price, 'stock_qty' => $p->stock_qty, 'stock_unit' => $p->stock_unit, 'reserved' => $reserved[$p->id] ?? 0,
             'producible' => $p->type === 'montado' && $p->components_count > 0,
         ]);
     }

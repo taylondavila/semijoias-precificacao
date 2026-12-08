@@ -3,6 +3,7 @@
 namespace App\Services\Payments;
 
 use App\Models\Order;
+use App\Models\StockMovement;
 use App\Models\User;
 use App\Services\Store\OrderStatus;
 use App\Support\Pricing;
@@ -194,22 +195,24 @@ class OrderPayments
             $prevUser = Auth::user();
             Auth::setUser($owner);
             try {
-                if ($status === 'approved' && ! in_array($order->status, ['pago', 'em_separacao', 'enviado', 'entregue'], true)) {
-                    if (! $amountOk) {
-                        $order->admin_notes = trim(($order->admin_notes ? $order->admin_notes."\n" : '')
-                            ."Atenção: pagamento {$p['id']} aprovado com valor R$ {$p['transaction_amount']} diferente do total do pedido. Confira antes de enviar.");
-                        $order->save();
-                    } else {
-                        $wasExpired = $order->status !== 'aguardando_pagamento';
-                        $order = $this->status->change($order, 'pago');
-                        if ($wasExpired) {
-                            $order->admin_notes = trim(($order->admin_notes ? $order->admin_notes."\n" : '').'Pago depois do prazo de reserva: confira o estoque das peças.');
+                StockMovement::actingAs('Loja virtual (Mercado Pago)', function () use (&$order, $status, $amountOk, $p) {
+                    if ($status === 'approved' && ! in_array($order->status, ['pago', 'em_separacao', 'enviado', 'entregue'], true)) {
+                        if (! $amountOk) {
+                            $order->admin_notes = trim(($order->admin_notes ? $order->admin_notes."\n" : '')
+                                ."Atenção: pagamento {$p['id']} aprovado com valor R$ {$p['transaction_amount']} diferente do total do pedido. Confira antes de enviar.");
                             $order->save();
+                        } else {
+                            $wasExpired = $order->status !== 'aguardando_pagamento';
+                            $order = $this->status->change($order, 'pago');
+                            if ($wasExpired) {
+                                $order->admin_notes = trim(($order->admin_notes ? $order->admin_notes."\n" : '').'Pago depois do prazo de reserva: confira o estoque das peças.');
+                                $order->save();
+                            }
                         }
+                    } elseif (in_array($status, ['refunded', 'charged_back'], true) && $order->status !== 'cancelado') {
+                        $order = $this->status->change($order, 'cancelado', null, trim(($order->admin_notes ?? '')."\nPagamento estornado no Mercado Pago ({$status})."));
                     }
-                } elseif (in_array($status, ['refunded', 'charged_back'], true) && $order->status !== 'cancelado') {
-                    $order = $this->status->change($order, 'cancelado', null, trim(($order->admin_notes ?? '')."\nPagamento estornado no Mercado Pago ({$status})."));
-                }
+                });
             } finally {
                 $prevUser ? Auth::setUser($prevUser) : Auth::forgetGuards();
             }

@@ -65,7 +65,7 @@ class ReportController extends Controller
             'material_cost' => Pricing::str($p->material_cost, 2), 'unit_cost' => Pricing::str($p->unit_cost, 2),
             'sale_price' => $p->sale_price, 'unit_profit' => Pricing::str($p->unit_profit, 2),
             'real_margin' => $p->real_margin !== null ? Pricing::str($p->real_margin, 2) : null,
-            'stock_qty' => Pricing::str($p->stock_qty, 2),
+            'stock_qty' => Pricing::str($p->stock_qty, 4), 'unit' => $p->stock_unit,
             'potential_profit' => Pricing::str(BigDecimal::max(Pricing::d($p->stock_qty), BigDecimal::zero())->multipliedBy(Pricing::d($p->unit_profit)), 2),
             'components' => $p->components->map(fn ($c) => ['name' => $c->material?->name, 'quantity' => $c->quantity, 'cost' => Pricing::str($c->cost, 2)]),
             'manual' => $p->manual_price !== null, 'pricing_error' => $p->pricing_error,
@@ -139,7 +139,7 @@ class ReportController extends Controller
         ]);
         $products = $pq->orderBy('name')->get()->map(fn ($p) => [
             'id' => $p->id, 'name' => $p->name, 'sku' => $p->sku, 'category' => $p->category?->name,
-            'stock_qty' => Pricing::str($p->stock_qty, 2), 'stock_min' => Pricing::str($p->stock_min, 2),
+            'unit' => $p->stock_unit, 'stock_qty' => Pricing::str($p->stock_qty, 4), 'stock_min' => Pricing::str($p->stock_min, 4),
             'unit_cost' => Pricing::str($p->unit_cost, 2), 'sale_price' => $p->sale_price,
             'cost_value' => Pricing::str(Pricing::d($p->stock_qty)->multipliedBy(Pricing::d($p->unit_cost)), 2),
             'sale_value' => Pricing::str(Pricing::d($p->stock_qty)->multipliedBy(Pricing::d($p->sale_price)), 2),

@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\Production;
 use App\Models\StockMovement;
 use App\Support\Pricing;
+use App\Support\StockUnit;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +28,11 @@ class StockService
             /** @var Material|Product $item */
             $item = $item->newQuery()->lockForUpdate()->findOrFail($item->getKey());
             $current = Pricing::d($item->stock_qty);
-            $qty = Pricing::d($quantity);
+            // Produto: a quantidade precisa combinar com a unidade (inteira em UN/PC/CX..., fração em KG/M/L...).
+            $qty = $item instanceof Product ? StockUnit::check($item->stock_unit, $quantity) : Pricing::d($quantity);
+            if ($qty->strippedOfTrailingZeros()->getScale() > 4) {
+                throw ValidationException::withMessages(['quantity' => 'Use no máximo 4 casas decimais.']);
+            }
             $cost = $unitCost !== null && $unitCost !== '' ? Pricing::d($unitCost) : Pricing::d($item instanceof Material ? $item->average_cost : $item->unit_cost);
 
             if ($type === 'ajuste') {
@@ -35,6 +40,9 @@ class StockService
                     throw ValidationException::withMessages(['quantity' => 'O saldo ajustado não pode ser negativo.']);
                 }
                 $delta = $qty->minus($current);
+                if ($delta->isZero()) {
+                    throw ValidationException::withMessages(['quantity' => 'O saldo já é '.Pricing::str($current, 4).'. Informe o saldo correto para ajustar.']);
+                }
             } else {
                 if ($qty->isNegativeOrZero()) {
                     throw ValidationException::withMessages(['quantity' => 'A quantidade deve ser maior que zero.']);
@@ -94,7 +102,7 @@ class StockService
     /** Produz N unidades: baixa os materiais da composição e dá entrada no produto. */
     public function produce(Product $product, mixed $quantity, bool $allowNegative = false, ?string $notes = null): Production
     {
-        $n = Pricing::d($quantity);
+        $n = StockUnit::check($product->stock_unit, $quantity);
         if ($n->isNegativeOrZero()) {
             throw ValidationException::withMessages(['quantity' => 'A quantidade produzida deve ser maior que zero.']);
         }

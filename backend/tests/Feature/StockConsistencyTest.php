@@ -92,9 +92,9 @@ class StockConsistencyTest extends TestCase
         $this->assertSame(1, $cat['reserved']);
         $this->assertTrue($cat['producible']);
 
-        $this->postJson('/api/stock/movements', ['item_type' => 'produto', 'item_id' => $p['id'], 'type' => 'perda', 'quantity' => 1])->assertCreated();
-        $this->postJson('/api/stock/movements', ['item_type' => 'produto', 'item_id' => $p['id'], 'type' => 'ajuste', 'quantity' => 10])->assertCreated();
-        $this->postJson('/api/stock/movements', ['item_type' => 'material', 'item_id' => $m['id'], 'type' => 'saida', 'quantity' => 5])->assertCreated();
+        $this->postJson('/api/stock/movements', ['item_type' => 'produto', 'item_id' => $p['id'], 'type' => 'perda', 'quantity' => 1, 'notes' => 'Quebrou'])->assertCreated();
+        $this->postJson('/api/stock/movements', ['item_type' => 'produto', 'item_id' => $p['id'], 'type' => 'ajuste', 'quantity' => 10, 'notes' => 'Inventário'])->assertCreated();
+        $this->postJson('/api/stock/movements', ['item_type' => 'material', 'item_id' => $m['id'], 'type' => 'saida', 'quantity' => 5, 'notes' => 'Uso'])->assertCreated();
         $this->assertLedger();
     }
 
