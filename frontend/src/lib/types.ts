@@ -65,7 +65,7 @@ export interface StoreSettingsAdmin { store_enabled: boolean; config: StoreConfi
   store_slug?: string; store_url?: string; domain?: StoreDomain; warning?: string;
 }
 /** Domínio próprio da loja (www.lojadela.com.br). Só vira o endereço oficial depois de verificado. */
-export interface StoreDomain { host: string | null; verified: boolean; verified_at: string | null; cname_target: string | null; ip: string | null }
+export interface StoreDomain { host: string | null; verified: boolean; mode?: 'cloudflare' | 'manual'; verified_at: string | null; cname_target: string | null; ip: string | null }
 
 /** Link para a loja: o domínio próprio quando verificado; senão, o caminho /loja/{slug} neste mesmo site. */
 export const storeLink = (s: StoreSettingsAdmin | undefined, path = '') =>

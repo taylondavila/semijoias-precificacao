@@ -46,6 +46,36 @@ class DomainVerifier
         return "O domínio {$host} abre, mas não chega a esta loja. Confira se o DNS aponta para o servidor (".implode(', ', $expected ?: ['—']).') e se o domínio foi adicionado no serviço certo do Easypanel.';
     }
 
+    /**
+     * Com a Cloudflare for SaaS: o domínio precisa estar ativo lá (DNS + HTTPS) e responder com a loja certa.
+     */
+    public function checkCloudflare(Setting $s, CloudflareHostnames $cf): ?string
+    {
+        $host = (string) $s->custom_domain;
+        try {
+            $h = $s->custom_domain_cf_id ? $cf->get($s->custom_domain_cf_id) : null;
+            if (! $h) {
+                $h = $cf->create($host);
+                $s->update(['custom_domain_cf_id' => $h['id'] ?? null]);
+            }
+        } catch (\RuntimeException $e) {
+            return $e->getMessage();
+        }
+        if ($problem = CloudflareHostnames::problem($h)) {
+            return $problem;
+        }
+        try {
+            $r = Http::timeout(10)->connectTimeout(6)->withoutRedirecting()->acceptJson()->get("https://{$host}/api/store/domain-check");
+        } catch (ConnectionException) {
+            return "A Cloudflare já ativou o domínio, mas https://{$host} ainda não abre. Confira se o Worker da loja está ligado na Cloudflare.";
+        }
+        if ($r->successful() && hash_equals((string) $s->custom_domain_token, (string) $r->json('token'))) {
+            return null;
+        }
+
+        return "O domínio {$host} abre, mas não chega a esta loja. Confira o Worker da loja na Cloudflare (endereço do sistema e STORE_PROXY_SECRET).";
+    }
+
     /** Endereços IPv4 do domínio. */
     protected function resolve(string $host): array
     {

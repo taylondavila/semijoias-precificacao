@@ -161,4 +161,81 @@ class StoreCustomDomainTest extends TestCase
         $this->get('http://app.example.com/produtos/12')->assertOk()->assertDontSee('name="loja"', false);
         $this->getJson('http://app.example.com/api/nao-existe')->assertNotFound();
     }
+
+    private function cloudflare(): void
+    {
+        config(['store.cloudflare' => ['token' => 'cf-token', 'zone_id' => 'zone1', 'cname_target' => 'lojas.sistema.com.br'], 'store.proxy_secret' => 'segredo-longo']);
+    }
+
+    public function test_com_cloudflare_o_dominio_e_cadastrado_la_e_verificado_pelo_status(): void
+    {
+        $this->cloudflare();
+        $calls = [];
+        $status = 'pending';
+        Http::fake(function ($req) use (&$calls, &$status) {
+            $url = $req->url();
+            if (str_starts_with($url, 'https://api.cloudflare.com/client/v4/zones/zone1/custom_hostnames')) {
+                $calls[] = $req->method().' '.$url;
+                if ($req->method() === 'GET' && str_contains($url, '?hostname=')) {
+                    return Http::response(['success' => true, 'result' => []]);
+                }
+                if ($req->method() === 'DELETE') {
+                    return Http::response(['success' => true, 'result' => ['id' => 'cf1']]);
+                }
+                $this->assertSame('Bearer cf-token', $req->header('Authorization')[0]);
+
+                return Http::response(['success' => true, 'result' => ['id' => 'cf1', 'hostname' => 'www.brilhodawan.com.br', 'status' => $status,
+                    'ssl' => ['status' => $status === 'active' ? 'active' : 'pending_validation']]]);
+            }
+            if ($url === 'https://www.brilhodawan.com.br/api/store/domain-check') {
+                return Http::response(['token' => $this->setting()->custom_domain_token]);
+            }
+
+            return Http::response('', 500);
+        });
+
+        Sanctum::actingAs($this->owner);
+        $this->putJson('/api/settings/store/domain', ['domain' => 'www.brilhodawan.com.br'])->assertOk()
+            ->assertJsonPath('domain.mode', 'cloudflare')->assertJsonPath('domain.cname_target', 'lojas.sistema.com.br');
+        $this->assertSame('cf1', $this->setting()->custom_domain_cf_id);
+        $this->assertContains('POST https://api.cloudflare.com/client/v4/zones/zone1/custom_hostnames', $calls);
+
+        $this->postJson('/api/settings/store/domain/verify')->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'ainda não está ativo na Cloudflare'));
+        $status = 'active';
+        $this->postJson('/api/settings/store/domain/verify')->assertOk()->assertJsonPath('domain.verified', true)
+            ->assertJsonPath('store_url', 'https://www.brilhodawan.com.br');
+
+        // Remover tira da Cloudflare também
+        $this->putJson('/api/settings/store/domain', ['domain' => null])->assertOk();
+        $this->assertContains('DELETE https://api.cloudflare.com/client/v4/zones/zone1/custom_hostnames/cf1', $calls);
+        $this->assertNull($this->setting()->custom_domain_cf_id);
+    }
+
+    public function test_cloudflare_fora_do_ar_nao_impede_salvar_o_dominio(): void
+    {
+        $this->cloudflare();
+        Http::fake(['api.cloudflare.com/*' => Http::response(['success' => false, 'errors' => [['message' => 'Authentication error']]], 403)]);
+        Sanctum::actingAs($this->owner);
+        $this->putJson('/api/settings/store/domain', ['domain' => 'www.brilhodawan.com.br'])->assertOk()
+            ->assertJsonPath('domain.host', 'www.brilhodawan.com.br')->assertJsonPath('warning', fn ($w) => str_contains($w, 'Authentication error'));
+        $this->postJson('/api/settings/store/domain/verify')->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'Authentication error'));
+    }
+
+    public function test_visita_pelo_worker_da_cloudflare_abre_a_loja_do_dominio(): void
+    {
+        $this->cloudflare();
+        $this->setting()->update(['custom_domain' => 'www.brilhodawan.com.br', 'custom_domain_token' => 'tok', 'custom_domain_verified_at' => now()]);
+        $this->guest();
+        $via = ['X-Loja-Dominio' => 'www.brilhodawan.com.br', 'X-Loja-Chave' => 'segredo-longo', 'X-Loja-Ip' => '198.51.100.7'];
+
+        $this->get('http://semijoias-app.example.host/', $via)->assertOk()->assertSee('<meta name="loja" content="brilho-da-wan" data-base="" />', false)
+            ->assertSee('<link rel="canonical" href="https://www.brilhodawan.com.br" />', false);
+        $this->getJson('http://semijoias-app.example.host/api/store/config', $via)->assertOk()->assertJsonPath('slug', 'brilho-da-wan');
+        $this->getJson('http://semijoias-app.example.host/api/store/domain-check', $via)->assertOk()->assertJsonPath('token', 'tok');
+
+        // Chave errada: os cabeçalhos são ignorados (ninguém se passa por uma loja)
+        $bad = [...$via, 'X-Loja-Chave' => 'chute'];
+        $this->get('http://semijoias-app.example.host/', $bad)->assertOk()->assertDontSee('name="loja"', false);
+        $this->getJson('http://semijoias-app.example.host/api/store/domain-check', $bad)->assertNotFound();
+    }
 }

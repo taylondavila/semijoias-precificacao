@@ -10,9 +10,9 @@ class Setting extends Model
 {
     use BelongsToUser;
 
-    protected $fillable = ['user_id', 'store_name', 'logo_path', 'currency', 'default_rate', 'default_method', 'default_expense_pct', 'expected_margin', 'store_enabled', 'store_config', 'store_slug', 'custom_domain', 'custom_domain_token', 'custom_domain_verified_at'];
+    protected $fillable = ['user_id', 'store_name', 'logo_path', 'currency', 'default_rate', 'default_method', 'default_expense_pct', 'expected_margin', 'store_enabled', 'store_config', 'store_slug', 'custom_domain', 'custom_domain_token', 'custom_domain_verified_at', 'custom_domain_cf_id'];
 
-    protected $hidden = ['custom_domain_token'];
+    protected $hidden = ['custom_domain_token', 'custom_domain_cf_id'];
 
     protected $casts = ['store_enabled' => 'boolean', 'store_config' => 'array', 'default_rate' => 'decimal:4', 'default_expense_pct' => 'decimal:4', 'expected_margin' => 'decimal:4', 'custom_domain_verified_at' => 'datetime'];
 

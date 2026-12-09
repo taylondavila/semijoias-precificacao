@@ -15,6 +15,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Atrás do proxy HTTPS do Easypanel (Traefik)
         $middleware->trustProxies(at: '*');
+        // Domínios próprios das lojas que chegam pela Cloudflare (Worker)
+        $middleware->prepend(\App\Http\Middleware\StoreDomainProxy::class);
         $middleware->alias(['customer' => \App\Http\Middleware\AuthenticateCustomer::class, 'store' => \App\Http\Middleware\ResolveStore::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

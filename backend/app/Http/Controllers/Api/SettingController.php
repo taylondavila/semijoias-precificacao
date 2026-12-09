@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Services\Store\CloudflareHostnames;
 use App\Services\Store\StoreMail;
 use App\Services\StoreContext;
 use Illuminate\Http\Request;
@@ -45,7 +46,8 @@ class SettingController extends Controller
     private function storeAddress(Setting $s): array
     {
         $main = StoreContext::mainHost();
-        $ip = $main !== '' ? @gethostbyname($main) : null;
+        $cf = CloudflareHostnames::enabled();
+        $ip = ! $cf && $main !== '' ? @gethostbyname($main) : null;
 
         return [
             'store_slug' => $s->ensureSlug(),
@@ -54,8 +56,10 @@ class SettingController extends Controller
                 'host' => $s->custom_domain,
                 'verified' => $s->hasLiveDomain(),
                 'verified_at' => $s->custom_domain_verified_at?->toIso8601String(),
+                // Cloudflare for SaaS (HTTPS automático) ou domínio adicionado à mão no Easypanel
+                'mode' => $cf ? 'cloudflare' : 'manual',
                 // Para onde o DNS deve apontar
-                'cname_target' => $main ?: null,
+                'cname_target' => $cf ? CloudflareHostnames::target() : ($main ?: null),
                 'ip' => $ip && $ip !== $main && filter_var($ip, FILTER_VALIDATE_IP) ? $ip : null,
             ],
         ];
@@ -68,7 +72,8 @@ class SettingController extends Controller
         $s = Setting::current();
         $raw = trim((string) $request->input('domain'));
         if ($raw === '') {
-            $s->update(['custom_domain' => null, 'custom_domain_token' => null, 'custom_domain_verified_at' => null]);
+            $this->forgetCloudflare($s);
+            $s->update(['custom_domain' => null, 'custom_domain_token' => null, 'custom_domain_verified_at' => null, 'custom_domain_cf_id' => null]);
 
             return $this->store($ctx);
         }
@@ -78,7 +83,8 @@ class SettingController extends Controller
         if ($host === null) {
             $fail('Digite só o domínio, por exemplo: www.sualoja.com.br');
         }
-        if ($host === $main || str_ends_with($host, '.easypanel.host') || ($main !== '' && str_ends_with($host, '.'.$main))) {
+        $target = CloudflareHostnames::target();
+        if ($host === $main || str_ends_with($host, '.easypanel.host') || ($main !== '' && str_ends_with($host, '.'.$main)) || ($target && $host === $target)) {
             $fail('Use um domínio seu, registrado por você (ex.: no Registro.br).');
         }
         $alt = str_starts_with($host, 'www.') ? substr($host, 4) : 'www.'.$host;
@@ -86,10 +92,33 @@ class SettingController extends Controller
             $fail('Este domínio já está ligado a outra loja.');
         }
         if ($host !== $s->custom_domain) {
-            $s->update(['custom_domain' => $host, 'custom_domain_token' => \Illuminate\Support\Str::random(40), 'custom_domain_verified_at' => null]);
+            $this->forgetCloudflare($s);
+            $s->update(['custom_domain' => $host, 'custom_domain_token' => \Illuminate\Support\Str::random(40), 'custom_domain_verified_at' => null, 'custom_domain_cf_id' => null]);
+        }
+        // Com a Cloudflare for SaaS, o domínio já é cadastrado lá (ela emite o HTTPS sozinha).
+        $warning = null;
+        if (CloudflareHostnames::enabled() && ! $s->custom_domain_cf_id) {
+            try {
+                $s->update(['custom_domain_cf_id' => app(CloudflareHostnames::class)->create($host)['id'] ?? null]);
+            } catch (\RuntimeException $e) {
+                $warning = $e->getMessage().' Tente verificar de novo daqui a pouco.';
+            }
         }
 
-        return $this->store($ctx);
+        return [...$this->store($ctx), ...($warning ? ['warning' => $warning] : [])];
+    }
+
+    /** Tira o domínio antigo da Cloudflare (se não der, ele só fica sem uso por lá). */
+    private function forgetCloudflare(Setting $s): void
+    {
+        if (! $s->custom_domain_cf_id || ! CloudflareHostnames::enabled()) {
+            return;
+        }
+        try {
+            app(CloudflareHostnames::class)->delete($s->custom_domain_cf_id);
+        } catch (\RuntimeException $e) {
+            report($e);
+        }
     }
 
     /** Confere se o domínio já chega até a loja e, se sim, passa a usá-lo como endereço oficial. */
@@ -98,7 +127,7 @@ class SettingController extends Controller
         $s = Setting::current();
         abort_unless(filled($s->custom_domain), 422, 'Cadastre o domínio primeiro.');
         abort_unless($s->store_enabled, 422, 'Ligue a loja virtual (Loja virtual ativa) antes de verificar o domínio.');
-        $error = $verifier->check($s);
+        $error = CloudflareHostnames::enabled() ? $verifier->checkCloudflare($s, app(CloudflareHostnames::class)) : $verifier->check($s);
         if ($error) {
             if ($s->custom_domain_verified_at) {
                 // Continua valendo: uma falha momentânea não derruba o endereço da loja.
