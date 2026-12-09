@@ -20,6 +20,9 @@ export function StoreDomainCard({ data, className = '' }: { data: StoreSettingsA
   const host = d?.host;
   const isWww = !!host?.startsWith('www.');
   const changed = value.trim().toLowerCase() !== (host ?? '');
+  // Com a Cloudflare, o HTTPS sai sozinho e ninguém precisa mexer no Easypanel.
+  const cf = d?.mode === 'cloudflare';
+  const sub = host && host.split('.').length > 2 ? host.split('.')[0] : 'www';
 
   return (
     <Card title="Domínio próprio" className={className}
@@ -42,6 +45,7 @@ export function StoreDomainCard({ data, className = '' }: { data: StoreSettingsA
         </div>
       </Field>
       {save.error && !fieldError(save.error, 'domain') && <p className="mt-1 text-xs text-red-700">{save.error.message}</p>}
+      {!d?.verified && data.warning && <p className="mt-1 text-xs text-amber-800">{data.warning}</p>}
 
       {host && d?.verified && (
         <div className="mt-4 rounded-lg border border-green-200 bg-green-50 p-3 text-sm">
@@ -51,7 +55,38 @@ export function StoreDomainCard({ data, className = '' }: { data: StoreSettingsA
         </div>
       )}
 
-      {host && !d?.verified && (
+      {host && !d?.verified && cf && (
+        <div className="mt-4 space-y-3 text-sm">
+          <div>
+            <div className="font-medium">1. Aponte o domínio para a loja</div>
+            <p className="text-xs text-muted">No site onde você registrou o domínio (Registro.br, GoDaddy, Hostinger…), na parte de DNS, crie este registro:</p>
+            <div className="mt-2 overflow-x-auto">
+              <table className="w-full min-w-[420px] text-left text-xs">
+                <thead className="text-muted"><tr><th className="py-1 pr-3 font-medium">Tipo</th><th className="py-1 pr-3 font-medium">Nome</th><th className="py-1 font-medium">Valor (aponta para)</th></tr></thead>
+                <tbody className="font-mono">
+                  <tr className="border-t"><td className="py-1.5 pr-3">CNAME</td><td className="py-1.5 pr-3">{sub}</td><td className="py-1.5 break-all">{d?.cname_target}</td></tr>
+                </tbody>
+              </table>
+            </div>
+            {!isWww && host.split('.').length <= 3 && (
+              <p className="mt-1 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
+                Domínios sem “www” (como {host}) normalmente não aceitam CNAME. Prefira cadastrar <strong>www.{host}</strong>.
+              </p>
+            )}
+            <p className="mt-1 text-xs text-muted">O certificado de segurança (HTTPS) é criado sozinho. A mudança pode levar de alguns minutos a algumas horas para valer.</p>
+          </div>
+          <div>
+            <div className="font-medium">2. Verifique</div>
+            <p className="text-xs text-muted">Depois de criar o registro, clique em verificar. Enquanto não for verificado, a loja continua no endereço atual.</p>
+            <button type="button" className="btn-primary mt-2" disabled={verify.isPending} onClick={() => verify.mutate()}>
+              <Globe size={15} /> {verify.isPending ? 'Verificando…' : 'Verificar domínio'}
+            </button>
+            {verify.error && <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">{verify.error.message}</p>}
+          </div>
+        </div>
+      )}
+
+      {host && !d?.verified && !cf && (
         <div className="mt-4 space-y-3 text-sm">
           <div>
             <div className="font-medium">1. Aponte o domínio para o servidor</div>
